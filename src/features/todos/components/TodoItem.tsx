@@ -8,7 +8,6 @@ import {
   Bell,
   Calendar,
   Clock,
-  Layers,
 } from "lucide-react";
 import { toggleTodoStatusAction, deleteTodoAction } from "../actions";
 import { CreateReminderModal } from "@/features/reminders/components/CreateReminderModal";

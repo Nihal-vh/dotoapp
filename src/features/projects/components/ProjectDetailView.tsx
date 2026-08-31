@@ -2,10 +2,11 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { ArrowLeft, Trash2, Edit3 } from "lucide-react";
 import { MilestoneList } from "./MilestoneList";
 import { SessionHistoryList } from "./SessionHistoryList";
 import { EndSessionModal } from "./EndSessionModal";
+import { UpdateProjectModal } from "./UpdateProjectModal";
 import { formatRelativeTime } from "@/lib/utils";
 import { updateProjectStatusAction, deleteProjectAction } from "../actions";
 import { useRouter } from "next/navigation";
@@ -49,6 +50,7 @@ interface ProjectDetailViewProps {
 export function ProjectDetailView({ project }: ProjectDetailViewProps) {
   const router = useRouter();
   const [isSessionModalOpen, setIsSessionModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleDelete = async () => {
@@ -87,6 +89,14 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
           </select>
 
           <button
+            onClick={() => setIsEditModalOpen(true)}
+            className="h-8 px-2.5 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 text-xs font-medium hover:text-white hover:border-zinc-700 transition-colors flex items-center gap-1.5"
+          >
+            <Edit3 className="h-3.5 w-3.5" />
+            <span>Edit</span>
+          </button>
+
+          <button
             onClick={() => setIsSessionModalOpen(true)}
             className="h-8 px-3 rounded-lg bg-white text-zinc-950 text-xs font-semibold hover:bg-zinc-200 transition-colors"
           >
@@ -122,7 +132,7 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
         {project.startHere && (
           <div className="pt-1">
             <span className="text-[11px] text-zinc-500 uppercase tracking-wider font-medium block">
-              Next Action
+              Start Here / Next Action
             </span>
             <p className="text-sm font-semibold text-white mt-0.5">
               {project.startHere}
@@ -137,7 +147,15 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
         <SessionHistoryList sessions={project.sessions} />
       </div>
 
-      {/* End Session Modal */}
+      {/* Modals */}
+      {isEditModalOpen && (
+        <UpdateProjectModal
+          isOpen={isEditModalOpen}
+          onClose={() => setIsEditModalOpen(false)}
+          project={project}
+        />
+      )}
+
       {isSessionModalOpen && (
         <EndSessionModal
           isOpen={isSessionModalOpen}

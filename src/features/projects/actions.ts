@@ -11,6 +11,14 @@ const CreateProjectSchema = z.object({
   startHere: z.string().optional(),
 });
 
+const UpdateProjectSchema = z.object({
+  id: z.string(),
+  name: z.string().min(1, "Project name is required"),
+  description: z.string().optional().nullable(),
+  status: z.string().optional(),
+  startHere: z.string().optional().nullable(),
+});
+
 const LogSessionSchema = z.object({
   projectId: z.string(),
   workedOn: z.string().min(1, "What did you work on is required"),
@@ -46,6 +54,33 @@ export async function createProjectAction(data: z.infer<typeof CreateProjectSche
 
   revalidatePath("/");
   revalidatePath("/projects");
+  return project;
+}
+
+export async function updateProjectAction(data: z.infer<typeof UpdateProjectSchema>) {
+  const user = await requireUser();
+  const parsed = UpdateProjectSchema.parse(data);
+
+  const existing = await prisma.project.findUnique({
+    where: { id: parsed.id, userId: user.id },
+  });
+
+  if (!existing) throw new Error("Project not found");
+
+  const project = await prisma.project.update({
+    where: { id: parsed.id },
+    data: {
+      name: parsed.name,
+      description: parsed.description !== undefined ? parsed.description : existing.description,
+      status: parsed.status || existing.status,
+      startHere: parsed.startHere !== undefined ? parsed.startHere : existing.startHere,
+      updatedAt: new Date(),
+    },
+  });
+
+  revalidatePath("/");
+  revalidatePath("/projects");
+  revalidatePath(`/projects/${parsed.id}`);
   return project;
 }
 
@@ -134,6 +169,22 @@ export async function updateMilestoneStatusAction(milestoneId: string, projectId
   revalidatePath(`/projects/${projectId}`);
 }
 
+export async function deleteMilestoneAction(milestoneId: string, projectId: string) {
+  const user = await requireUser();
+
+  const milestone = await prisma.milestone.findUnique({
+    where: { id: milestoneId, project: { userId: user.id } },
+  });
+
+  if (!milestone) throw new Error("Milestone not found");
+
+  await prisma.milestone.delete({
+    where: { id: milestoneId },
+  });
+
+  revalidatePath(`/projects/${projectId}`);
+}
+
 export async function createTaskAction(milestoneId: string, projectId: string, title: string, priority = "MEDIUM") {
   const user = await requireUser();
 
@@ -169,6 +220,24 @@ export async function toggleTaskStatusAction(taskId: string, projectId: string, 
   await prisma.todo.updateMany({
     where: { projectTaskId: taskId, userId: user.id },
     data: { status: nextStatus === "COMPLETED" ? "COMPLETED" : "PENDING" },
+  });
+
+  revalidatePath("/");
+  revalidatePath("/todos");
+  revalidatePath(`/projects/${projectId}`);
+}
+
+export async function deleteTaskAction(taskId: string, projectId: string) {
+  const user = await requireUser();
+
+  const task = await prisma.task.findUnique({
+    where: { id: taskId, milestone: { project: { userId: user.id } } },
+  });
+
+  if (!task) throw new Error("Task not found");
+
+  await prisma.task.delete({
+    where: { id: taskId },
   });
 
   revalidatePath("/");

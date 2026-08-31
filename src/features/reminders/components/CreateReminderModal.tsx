@@ -5,7 +5,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
-import { Bell, Clock, Calendar, CheckSquare, Sparkles } from "lucide-react";
+import { Bell, Clock, Calendar, CheckSquare } from "lucide-react";
 import { createReminderAction } from "../actions";
 import { usePwa } from "@/components/pwa/PwaProvider";
 
@@ -57,15 +57,6 @@ export function CreateReminderModal({
   const [priority, setPriority] = useState<"LOW" | "MEDIUM" | "HIGH" | "URGENT">("MEDIUM");
   const [createAsGlobalTodo, setCreateAsGlobalTodo] = useState(!todoId);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  React.useEffect(() => {
-    setTitle(defaultTitle);
-    setDescription(defaultDescription);
-    if (defaultDueDate) {
-      setDueDate(defaultDueDate);
-      setHasDueDate(true);
-    }
-  }, [defaultTitle, defaultDescription, defaultDueDate]);
 
   // Shortcut presets
   const applyPreset = (minutesFromNow: number) => {

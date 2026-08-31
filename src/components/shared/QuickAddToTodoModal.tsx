@@ -59,11 +59,6 @@ export function QuickAddToTodoModal({
   const [remindAt, setRemindAt] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Sync title when default changes
-  React.useEffect(() => {
-    setTitle(defaultTitle);
-    setDescription(defaultDescription || "");
-  }, [defaultTitle, defaultDescription]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

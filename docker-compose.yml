@@ -2,15 +2,41 @@ services:
   doto-postgres:
     image: postgres:16-alpine
     container_name: doto-postgres
-    restart: always
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgrespassword
-      POSTGRES_DB: doto
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgrespassword}
+      POSTGRES_DB: ${POSTGRES_DB:-doto}
     ports:
       - "5432:5432"
     volumes:
       - doto_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-doto}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  doto-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: doto-app
+    restart: unless-stopped
+    depends_on:
+      doto-postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgrespassword}@doto-postgres:5432/${POSTGRES_DB:-doto}?schema=public"
+      DIRECT_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgrespassword}@doto-postgres:5432/${POSTGRES_DB:-doto}?schema=public"
+      AUTH_SECRET: ${AUTH_SECRET:-default-change-me-to-a-secure-32-char-random-key}
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+      PORT: 3000
+      NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${NEXT_PUBLIC_VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@example.com}
+    ports:
+      - "3000:3000"
 
 volumes:
   doto_pgdata:

@@ -8,8 +8,6 @@ import {
   Plus,
   Sparkles,
   Download,
-  CheckCircle2,
-  AlertTriangle,
   Send,
   Layers,
 } from "lucide-react";
@@ -32,7 +30,6 @@ export function RemindersPageView({
 }: RemindersPageViewProps) {
   const {
     notificationPermission,
-    isSubscribed,
     requestPushPermission,
     sendTestPush,
     isInstallable,

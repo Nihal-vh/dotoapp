@@ -10,8 +10,6 @@ import {
   Trash2,
   MoreVertical,
   RotateCcw,
-  Sparkles,
-  AlertTriangle,
 } from "lucide-react";
 import {
   toggleReminderStatusAction,

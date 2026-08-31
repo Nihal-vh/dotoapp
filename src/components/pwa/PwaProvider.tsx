@@ -3,6 +3,11 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { savePushSubscriptionAction, testPushNotificationAction, checkAndTriggerDueRemindersAction } from "@/features/reminders/actions";
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
 interface PwaContextType {
   isRegistered: boolean;
   notificationPermission: NotificationPermission | "unsupported";
@@ -43,18 +48,14 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   const [isRegistered, setIsRegistered] = useState(false);
   const [notificationPermission, setNotificationPermission] = useState<
     NotificationPermission | "unsupported"
-  >("unsupported");
+  >(() => (typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported"));
   const [isSubscribed, setIsSubscribed] = useState(false);
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstallable, setIsInstallable] = useState(false);
 
   // 1. Register Service Worker & Check Notification Status
   useEffect(() => {
     if (typeof window === "undefined") return;
-
-    if ("Notification" in window) {
-      setNotificationPermission(Notification.permission);
-    }
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
@@ -76,7 +77,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     // Capture PWA beforeinstallprompt event
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
-      setDeferredPrompt(e);
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
       setIsInstallable(true);
     };
 
@@ -174,7 +175,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   // 5. Install PWA Prompt Trigger
   const installApp = useCallback(async () => {
     if (!deferredPrompt) return;
-    deferredPrompt.prompt();
+    await deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
     if (outcome === "accepted") {
       setIsInstallable(false);

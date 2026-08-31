@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { updateSession } from "@/utils/supabase/middleware";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -14,17 +13,18 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/todos") ||
     pathname.startsWith("/analytics");
 
-  // Redirect to /login only if user has no session cookie at all on protected pages
+  // Redirect to /login if user has no session cookie on protected pages
   if (isProtectedPath && !sessionCookie) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  // Update Supabase session cookies if present
-  try {
-    return await updateSession(request);
-  } catch {
-    return NextResponse.next();
+  // Redirect authenticated user away from auth pages (/login, /register)
+  const isAuthPath = pathname === "/login" || pathname === "/register";
+  if (isAuthPath && sessionCookie) {
+    return NextResponse.redirect(new URL("/", request.url));
   }
+
+  return NextResponse.next();
 }
 
 export default proxy;
@@ -32,6 +32,8 @@ export default proxy;
 export const config = {
   matcher: [
     "/",
+    "/login",
+    "/register",
     "/projects/:path*",
     "/learning/:path*",
     "/readings/:path*",
@@ -39,4 +41,3 @@ export const config = {
     "/analytics/:path*",
   ],
 };
-

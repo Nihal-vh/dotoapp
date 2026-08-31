@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
-import { ArrowRight, X } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { carryForwardTodosAction, skipTodosAction } from "../actions";
 
 interface OverdueTodoData {
@@ -28,6 +28,7 @@ export function CarryForwardBanner({ overdueTodos }: CarryForwardBannerProps) {
   };
 
   const handleSkipAll = () => {
+    setIsDismissed(true);
     startTransition(async () => {
       const ids = overdueTodos.map((t) => t.id);
       await skipTodosAction(ids);

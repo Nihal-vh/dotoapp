@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, Circle, Plus, CalendarPlus, ChevronDown, ChevronRight, Flag } from "lucide-react";
+import { CheckCircle2, Circle, Plus, CalendarPlus, ChevronDown, ChevronRight, Flag, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { createTaskAction, toggleTaskStatusAction, createMilestoneAction } from "../actions";
+import { createTaskAction, toggleTaskStatusAction, createMilestoneAction, deleteMilestoneAction, deleteTaskAction } from "../actions";
 import { QuickAddToTodoModal } from "@/components/shared/QuickAddToTodoModal";
 import { createTodoAction } from "@/features/todos/actions";
 
@@ -63,6 +63,17 @@ export function MilestoneList({ projectId, milestones }: MilestoneListProps) {
     await createMilestoneAction(projectId, newMilestoneName.trim());
     setNewMilestoneName("");
     setIsAddingMilestone(false);
+  };
+
+  const handleDeleteMilestone = async (e: React.MouseEvent, milestoneId: string, name: string) => {
+    e.stopPropagation();
+    if (!confirm(`Are you sure you want to delete milestone "${name}" and its tasks?`)) return;
+    await deleteMilestoneAction(milestoneId, projectId);
+  };
+
+  const handleDeleteTask = async (taskId: string) => {
+    if (!confirm("Are you sure you want to delete this task?")) return;
+    await deleteTaskAction(taskId, projectId);
   };
 
   return (
@@ -149,6 +160,13 @@ export function MilestoneList({ projectId, milestones }: MilestoneListProps) {
                     <span className="text-[11px] font-mono">
                       {completedTasks}/{milestone.tasks.length}
                     </span>
+                    <button
+                      onClick={(e) => handleDeleteMilestone(e, milestone.id, milestone.name)}
+                      className="text-zinc-500 hover:text-red-400 p-1 transition-colors"
+                      title="Delete milestone"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                 </div>
 
@@ -198,6 +216,13 @@ export function MilestoneList({ projectId, milestones }: MilestoneListProps) {
                             >
                               <CalendarPlus className="h-3 w-3" />
                               <span className="hidden sm:inline">Add to Todo</span>
+                            </button>
+                            <button
+                              onClick={() => handleDeleteTask(task.id)}
+                              title="Delete task"
+                              className="text-zinc-600 hover:text-red-400 p-1 transition-colors"
+                            >
+                              <Trash2 className="h-3 w-3" />
                             </button>
                           </div>
                         </div>

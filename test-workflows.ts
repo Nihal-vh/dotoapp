@@ -1,5 +1,4 @@
 import { prisma } from "./src/lib/db";
-import bcrypt from "bcryptjs";
 import { getTodayDateString, getTomorrowDateString, getOffsetDateString } from "./src/lib/utils";
 
 async function runContinuityE2ETest() {
