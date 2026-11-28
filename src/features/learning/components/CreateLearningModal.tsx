@@ -59,7 +59,7 @@ export function CreateLearningModal({ isOpen, onClose }: CreateLearningModalProp
         )}
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Learning Subject</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Learning Subject</label>
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -70,7 +70,7 @@ export function CreateLearningModal({ isOpen, onClose }: CreateLearningModalProp
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Description (Optional)</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Description (Optional)</label>
           <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}

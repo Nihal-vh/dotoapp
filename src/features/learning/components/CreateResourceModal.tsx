@@ -52,7 +52,7 @@ export function CreateResourceModal({ isOpen, onClose, topicId }: CreateResource
     >
       <form onSubmit={handleSubmit} className="space-y-3.5">
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Resource Title</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Resource Title</label>
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -63,7 +63,7 @@ export function CreateResourceModal({ isOpen, onClose, topicId }: CreateResource
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Resource Type</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Resource Type</label>
           <div className="grid grid-cols-3 gap-2">
             {[
               { id: "YOUTUBE", label: "YouTube" },
@@ -90,7 +90,7 @@ export function CreateResourceModal({ isOpen, onClose, topicId }: CreateResource
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">URL (Optional)</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">URL (Optional)</label>
           <Input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
@@ -101,7 +101,7 @@ export function CreateResourceModal({ isOpen, onClose, topicId }: CreateResource
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-xs font-semibold text-zinc-300 block mb-1">
+            <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">
               Start Timestamp / Progress
             </label>
             <Input
@@ -111,7 +111,7 @@ export function CreateResourceModal({ isOpen, onClose, topicId }: CreateResource
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-zinc-300 block mb-1">
+            <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">
               Total Duration (Optional)
             </label>
             <Input
@@ -123,7 +123,7 @@ export function CreateResourceModal({ isOpen, onClose, topicId }: CreateResource
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">
             Initial Resume Pointer / Next Action
           </label>
           <Input

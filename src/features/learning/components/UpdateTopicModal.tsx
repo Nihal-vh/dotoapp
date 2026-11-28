@@ -93,7 +93,7 @@ export function UpdateTopicModal({
         )}
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Topic Title</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Topic Title</label>
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -104,7 +104,7 @@ export function UpdateTopicModal({
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Description (Optional)</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Description (Optional)</label>
           <Input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -113,7 +113,7 @@ export function UpdateTopicModal({
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Notes / Key Takeaways</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Notes / Key Takeaways</label>
           <Textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
@@ -123,7 +123,7 @@ export function UpdateTopicModal({
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Status</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Status</label>
           <div className="grid grid-cols-3 gap-2">
             {[
               { id: "NOT_STARTED", label: "Not Started" },

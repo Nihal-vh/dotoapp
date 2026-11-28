@@ -46,7 +46,13 @@ interface ResumeHeroDeckProps {
   learning: ActiveLearningContext | null;
   reading: ActiveReadingContext | null;
   onOpenSessionModal?: (projectId: string, projectName: string) => void;
-  onQuickAddToTodo?: (item: { title: string; description?: string; projectId?: string; learningItemId?: string; readingItemId?: string }) => void;
+  onQuickAddToTodo?: (item: {
+    title: string;
+    description?: string;
+    projectId?: string;
+    learningItemId?: string;
+    readingItemId?: string;
+  }) => void;
 }
 
 export function ResumeHeroDeck({
@@ -64,8 +70,8 @@ export function ResumeHeroDeck({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-zinc-400" />
-          <h2 className="text-xs font-mono uppercase tracking-wider text-zinc-400 font-bold">
+          <Sparkles className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
+          <h2 className="text-xs font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-bold">
             Resume Exactly Where You Stopped
           </h2>
         </div>
@@ -74,49 +80,54 @@ export function ResumeHeroDeck({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
         {/* Project Resume Card */}
         {project ? (
-          <div className="rounded-xl border border-zinc-700 bg-zinc-950/80 p-4 shadow-xs flex flex-col justify-between">
+          <div className="rounded-xl border border-zinc-200/90 bg-white p-4 shadow-2xs dark:border-zinc-800/80 dark:bg-zinc-950/80 flex flex-col justify-between transition-all">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <FolderKanban className="h-4 w-4 text-zinc-400 shrink-0" />
-                  <span className="font-semibold text-sm text-white truncate">{project.name}</span>
+                  <FolderKanban className="h-4 w-4 text-zinc-500 dark:text-zinc-400 shrink-0" />
+                  <span className="font-semibold text-sm text-zinc-900 dark:text-white truncate">
+                    {project.name}
+                  </span>
                 </div>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700">
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-700 border border-zinc-200/80 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700">
                   PROJECT
                 </span>
               </div>
 
               {project.currentMilestone && (
-                <div className="text-xs text-zinc-400">
-                  <span className="text-zinc-500">Milestone:</span> {project.currentMilestone}
+                <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                  <span className="text-zinc-400 dark:text-zinc-500">Milestone:</span> {project.currentMilestone}
                 </div>
               )}
 
               {project.whereLeftOff && (
-                <div className="text-xs bg-zinc-900 border border-zinc-800 rounded-lg p-2.5 space-y-1">
-                  <span className="font-mono text-[10px] text-zinc-400 uppercase tracking-wider block">
+                <div className="text-xs bg-zinc-50 border border-zinc-200/80 rounded-lg p-2.5 space-y-1 dark:bg-zinc-900 dark:border-zinc-800">
+                  <span className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400 uppercase tracking-wider block font-medium">
                     Where you stopped:
                   </span>
-                  <p className="text-zinc-200 text-xs leading-relaxed line-clamp-2">
+                  <p className="text-zinc-700 dark:text-zinc-200 text-xs leading-relaxed line-clamp-2">
                     {project.whereLeftOff}
                   </p>
                 </div>
               )}
 
               {project.startHere ? (
-                <div className="mt-3 rounded-lg border border-zinc-600 bg-zinc-900 p-2.5 text-xs">
-                  <span className="font-mono text-[10px] font-bold text-white uppercase tracking-wider block mb-0.5">
+                <div className="mt-3 rounded-lg border border-indigo-200/80 bg-indigo-50/50 p-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900">
+                  <span className="font-mono text-[10px] font-bold text-indigo-700 dark:text-white uppercase tracking-wider block mb-0.5">
                     START HERE:
                   </span>
-                  <p className="text-zinc-200 font-medium leading-snug">
+                  <p className="text-zinc-900 dark:text-zinc-200 font-medium leading-snug">
                     {project.startHere}
                   </p>
                 </div>
               ) : null}
             </div>
 
-            <div className="flex items-center justify-between pt-3 mt-3 border-t border-zinc-800 gap-2">
-              <Link href={`/projects/${project.id}`} className="text-xs text-zinc-400 hover:text-white flex items-center gap-1">
+            <div className="flex items-center justify-between pt-3 mt-3 border-t border-zinc-100 dark:border-zinc-800 gap-2">
+              <Link
+                href={`/projects/${project.id}`}
+                className="text-xs text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white flex items-center gap-1 transition-colors"
+              >
                 <span>Details</span>
                 <ArrowRight className="h-3 w-3" />
               </Link>
@@ -155,33 +166,35 @@ export function ResumeHeroDeck({
 
         {/* Learning Resume Card */}
         {learning ? (
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-4 shadow-xs flex flex-col justify-between">
+          <div className="rounded-xl border border-zinc-200/90 bg-white p-4 shadow-2xs dark:border-zinc-800/80 dark:bg-zinc-950/80 flex flex-col justify-between transition-all">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <GraduationCap className="h-4 w-4 text-zinc-400 shrink-0" />
-                  <span className="font-semibold text-sm text-white truncate">{learning.title}</span>
+                  <GraduationCap className="h-4 w-4 text-zinc-500 dark:text-zinc-400 shrink-0" />
+                  <span className="font-semibold text-sm text-zinc-900 dark:text-white truncate">
+                    {learning.title}
+                  </span>
                 </div>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700">
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-700 border border-zinc-200/80 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700">
                   ROADMAP
                 </span>
               </div>
 
               {learning.currentTopic && (
-                <div className="text-xs text-zinc-400">
-                  <span className="text-zinc-500">Topic:</span> {learning.currentTopic}
+                <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                  <span className="text-zinc-400 dark:text-zinc-500">Topic:</span> {learning.currentTopic}
                 </div>
               )}
 
               {learning.currentResourceTitle && (
-                <div className="text-xs bg-zinc-900 border border-zinc-800 rounded-lg p-2.5 space-y-1.5">
+                <div className="text-xs bg-zinc-50 border border-zinc-200/80 rounded-lg p-2.5 space-y-1.5 dark:bg-zinc-900 dark:border-zinc-800">
                   <div className="flex items-center justify-between gap-1">
-                    <div className="flex items-center gap-1 text-zinc-300 font-medium truncate">
+                    <div className="flex items-center gap-1 text-zinc-800 dark:text-zinc-300 font-medium truncate">
                       <BookOpen className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
                       <span className="truncate">{learning.currentResourceTitle}</span>
                     </div>
                     {learning.currentProgress && (
-                      <span className="font-mono text-[11px] text-zinc-300 shrink-0 bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-700">
+                      <span className="font-mono text-[11px] text-zinc-700 dark:text-zinc-300 shrink-0 bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-200/80 dark:border-zinc-700">
                         {learning.currentProgress}
                       </span>
                     )}
@@ -190,19 +203,22 @@ export function ResumeHeroDeck({
               )}
 
               {learning.resumePoint && (
-                <div className="rounded-lg border border-zinc-700 bg-zinc-900 p-2.5 text-xs">
-                  <span className="font-mono text-[10px] font-bold text-white uppercase tracking-wider block mb-0.5">
+                <div className="rounded-lg border border-zinc-200/90 bg-zinc-50 p-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900">
+                  <span className="font-mono text-[10px] font-bold text-zinc-900 dark:text-white uppercase tracking-wider block mb-0.5">
                     NEXT ACTION:
                   </span>
-                  <p className="text-zinc-200 font-medium leading-snug">
+                  <p className="text-zinc-700 dark:text-zinc-200 font-medium leading-snug">
                     {learning.resumePoint}
                   </p>
                 </div>
               )}
             </div>
 
-            <div className="flex items-center justify-between pt-3 mt-3 border-t border-zinc-800">
-              <Link href={`/learning/${learning.id}`} className="text-xs text-zinc-400 hover:text-white flex items-center gap-1">
+            <div className="flex items-center justify-between pt-3 mt-3 border-t border-zinc-100 dark:border-zinc-800">
+              <Link
+                href={`/learning/${learning.id}`}
+                className="text-xs text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white flex items-center gap-1 transition-colors"
+              >
                 <span>View Roadmap</span>
                 <ArrowRight className="h-3 w-3" />
               </Link>
@@ -229,27 +245,29 @@ export function ResumeHeroDeck({
 
         {/* Reading Resume Card */}
         {reading ? (
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-4 shadow-xs flex flex-col justify-between">
+          <div className="rounded-xl border border-zinc-200/90 bg-white p-4 shadow-2xs dark:border-zinc-800/80 dark:bg-zinc-950/80 flex flex-col justify-between transition-all">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <BookOpen className="h-4 w-4 text-zinc-400 shrink-0" />
-                  <span className="font-semibold text-sm text-white truncate">{reading.title}</span>
+                  <BookOpen className="h-4 w-4 text-zinc-500 dark:text-zinc-400 shrink-0" />
+                  <span className="font-semibold text-sm text-zinc-900 dark:text-white truncate">
+                    {reading.title}
+                  </span>
                 </div>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700">
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-700 border border-zinc-200/80 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700">
                   READING
                 </span>
               </div>
 
               {reading.author && (
-                <div className="text-xs text-zinc-400">
-                  <span className="text-zinc-500">Author:</span> {reading.author}
+                <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                  <span className="text-zinc-400 dark:text-zinc-500">Author:</span> {reading.author}
                 </div>
               )}
 
-              <div className="text-xs bg-zinc-900 border border-zinc-800 rounded-lg p-2.5 space-y-1">
+              <div className="text-xs bg-zinc-50 border border-zinc-200/80 rounded-lg p-2.5 space-y-1 dark:bg-zinc-900 dark:border-zinc-800">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-zinc-300">
+                  <div className="flex items-center gap-1.5 text-zinc-800 dark:text-zinc-300">
                     <Bookmark className="h-3.5 w-3.5 text-zinc-400" />
                     <span>
                       Page {reading.currentPage ?? 0}
@@ -257,7 +275,7 @@ export function ResumeHeroDeck({
                     </span>
                   </div>
                   {reading.currentChapter && (
-                    <span className="text-zinc-400 truncate max-w-[120px] text-[11px]">
+                    <span className="text-zinc-500 dark:text-zinc-400 truncate max-w-[120px] text-[11px]">
                       {reading.currentChapter}
                     </span>
                   )}
@@ -265,19 +283,22 @@ export function ResumeHeroDeck({
               </div>
 
               {reading.resumePoint && (
-                <div className="rounded-lg border border-zinc-700 bg-zinc-900 p-2.5 text-xs">
-                  <span className="font-mono text-[10px] font-bold text-white uppercase tracking-wider block mb-0.5">
+                <div className="rounded-lg border border-zinc-200/90 bg-zinc-50 p-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900">
+                  <span className="font-mono text-[10px] font-bold text-zinc-900 dark:text-white uppercase tracking-wider block mb-0.5">
                     NEXT TARGET:
                   </span>
-                  <p className="text-zinc-200 font-medium leading-snug">
+                  <p className="text-zinc-700 dark:text-zinc-200 font-medium leading-snug">
                     {reading.resumePoint}
                   </p>
                 </div>
               )}
             </div>
 
-            <div className="flex items-center justify-between pt-3 mt-3 border-t border-zinc-800">
-              <Link href="/readings" className="text-xs text-zinc-400 hover:text-white flex items-center gap-1">
+            <div className="flex items-center justify-between pt-3 mt-3 border-t border-zinc-100 dark:border-zinc-800">
+              <Link
+                href="/readings"
+                className="text-xs text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white flex items-center gap-1 transition-colors"
+              >
                 <span>View Queue</span>
                 <ArrowRight className="h-3 w-3" />
               </Link>

@@ -1,6 +1,6 @@
 import React from "react";
 import { formatRelativeTime } from "@/lib/utils";
-import { History, Sparkles, Clock, CheckCircle, StopCircle, ArrowRight } from "lucide-react";
+import { History, Sparkles, CheckCircle, StopCircle, ArrowRight } from "lucide-react";
 
 interface SessionData {
   id: string;
@@ -19,7 +19,7 @@ interface SessionHistoryListProps {
 export function SessionHistoryList({ sessions }: SessionHistoryListProps) {
   if (sessions.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-zinc-800 p-6 text-center text-xs text-zinc-500">
+      <div className="rounded-2xl border border-dashed border-zinc-200/90 bg-white/50 p-6 text-center text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950/40">
         No sessions logged yet. Log your first session to track continuity.
       </div>
     );
@@ -27,8 +27,8 @@ export function SessionHistoryList({ sessions }: SessionHistoryListProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2 text-sm font-semibold text-zinc-200">
-        <History className="h-4 w-4 text-zinc-400" />
+      <div className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-200">
+        <History className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
         <span>Session History</span>
         <span className="text-xs font-mono text-zinc-500">({sessions.length})</span>
       </div>
@@ -40,73 +40,67 @@ export function SessionHistoryList({ sessions }: SessionHistoryListProps) {
           return (
             <div
               key={session.id}
-              className={`rounded-xl border p-4 transition-all ${
+              className={`rounded-2xl border p-4 sm:p-5 transition-all ${
                 isLatest
-                  ? "border-zinc-700 bg-zinc-900/90 start-here-glow shadow-sm"
-                  : "border-zinc-800/80 bg-zinc-950/60"
+                  ? "border-indigo-200/90 bg-white shadow-xs dark:border-zinc-700 dark:bg-zinc-900/90 start-here-glow"
+                  : "border-zinc-200/80 bg-white shadow-2xs dark:border-zinc-800/80 dark:bg-zinc-950/60"
               }`}
             >
-              <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-zinc-800">
+              <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-zinc-100 dark:border-zinc-800/80">
                 <div className="flex items-center gap-2">
                   {isLatest ? (
-                    <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 border border-zinc-700 font-mono">
+                    <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/80 font-mono dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700">
                       <Sparkles className="h-2.5 w-2.5" />
                       LATEST SESSION
                     </span>
                   ) : (
-                    <span className="text-xs font-medium text-zinc-400">
+                    <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
                       Session #{sessions.length - index}
                     </span>
                   )}
-                  {session.durationMins && (
-                    <span className="text-[11px] text-zinc-500 flex items-center gap-1 font-mono">
-                      <Clock className="h-3 w-3" />
-                      {session.durationMins}m
-                    </span>
-                  )}
                 </div>
-                <span className="text-xs text-zinc-500 font-mono">
+
+                <span className="text-xs text-zinc-400 font-mono">
                   {formatRelativeTime(session.createdAt)}
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                <div>
-                  <span className="text-zinc-500 font-medium block mb-0.5">What I worked on:</span>
-                  <p className="text-zinc-300 bg-zinc-900/60 p-2 rounded border border-zinc-800">
-                    {session.workedOn}
-                  </p>
-                </div>
+              <div className="space-y-2 text-xs">
+                {session.nextAction && (
+                  <div className="flex items-start gap-2 text-zinc-900 dark:text-white font-medium">
+                    <ArrowRight className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+                    <span>
+                      <strong className="text-zinc-500 dark:text-zinc-400 mr-1 font-mono text-[10px] uppercase">
+                        Next:
+                      </strong>
+                      {session.nextAction}
+                    </span>
+                  </div>
+                )}
 
-                <div>
-                  <span className="text-zinc-400 font-medium flex items-center gap-1 mb-0.5">
-                    <CheckCircle className="h-3 w-3" />
-                    What I completed:
-                  </span>
-                  <p className="text-zinc-300 bg-zinc-900/60 p-2 rounded border border-zinc-800">
-                    {session.completed}
-                  </p>
-                </div>
+                {session.stoppedAt && (
+                  <div className="flex items-start gap-2 text-zinc-600 dark:text-zinc-400">
+                    <StopCircle className="h-3.5 w-3.5 text-amber-500 shrink-0 mt-0.5" />
+                    <span>
+                      <strong className="text-zinc-500 dark:text-zinc-500 mr-1 font-mono text-[10px] uppercase">
+                        Stopped at:
+                      </strong>
+                      {session.stoppedAt}
+                    </span>
+                  </div>
+                )}
 
-                <div>
-                  <span className="text-zinc-400 font-medium flex items-center gap-1 mb-0.5">
-                    <StopCircle className="h-3 w-3" />
-                    Where I stopped:
-                  </span>
-                  <p className="text-zinc-300 bg-zinc-900/60 p-2 rounded border border-zinc-800">
-                    {session.stoppedAt}
-                  </p>
-                </div>
-
-                <div>
-                  <span className="text-white font-medium flex items-center gap-1 mb-0.5">
-                    <ArrowRight className="h-3 w-3" />
-                    NEXT EXACT ACTION:
-                  </span>
-                  <p className="text-white font-medium bg-zinc-900 p-2 rounded border border-zinc-700">
-                    {session.nextAction}
-                  </p>
-                </div>
+                {session.completed && (
+                  <div className="flex items-start gap-2 text-zinc-600 dark:text-zinc-400">
+                    <CheckCircle className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                    <span>
+                      <strong className="text-zinc-500 dark:text-zinc-500 mr-1 font-mono text-[10px] uppercase">
+                        Completed:
+                      </strong>
+                      {session.completed}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           );

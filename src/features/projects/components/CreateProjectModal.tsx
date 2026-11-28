@@ -62,7 +62,7 @@ export function CreateProjectModal({ isOpen, onClose }: CreateProjectModalProps)
         )}
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Project Name</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Project Name</label>
           <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -73,7 +73,7 @@ export function CreateProjectModal({ isOpen, onClose }: CreateProjectModalProps)
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Description (Optional)</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Description (Optional)</label>
           <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}

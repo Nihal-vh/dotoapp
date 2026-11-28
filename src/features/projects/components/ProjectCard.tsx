@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { formatRelativeTime } from "@/lib/utils";
 import { ArrowRight } from "lucide-react";
+import { StatusPill } from "@/components/shared/StatusPill";
 
 export interface ProjectSummary {
   id: string;
@@ -28,33 +29,36 @@ interface ProjectCardProps {
 
 export function ProjectCard({ project, onOpenSessionModal }: ProjectCardProps) {
   return (
-    <div className="rounded-2xl border border-zinc-800/70 bg-zinc-900/30 p-4 hover:border-zinc-700 hover:bg-zinc-900/50 transition-all flex flex-col justify-between space-y-3">
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
+    <div className="rounded-2xl border border-zinc-200/90 bg-white p-5 hover:border-zinc-300 shadow-2xs hover:shadow-xs transition-all dark:border-zinc-800/80 dark:bg-zinc-900/40 dark:hover:border-zinc-700 dark:hover:bg-zinc-900/70 flex flex-col justify-between space-y-3.5">
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
           <Link
             href={`/projects/${project.id}`}
-            className="font-semibold text-sm text-white hover:underline truncate"
+            className="font-bold text-sm text-zinc-900 hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400 transition-colors truncate"
           >
             {project.name}
           </Link>
-          <span className="text-[10px] text-zinc-500 font-mono">
-            {project.status}
-          </span>
+          <StatusPill status={project.status} />
         </div>
 
         {project.startHere ? (
-          <p className="text-xs text-zinc-300 line-clamp-2">
-            <span className="text-zinc-500">Next:</span> {project.startHere}
-          </p>
+          <div className="rounded-xl bg-zinc-50 dark:bg-zinc-900/80 p-2.5 border border-zinc-200/80 dark:border-zinc-800/80 space-y-0.5">
+            <span className="font-mono text-[10px] text-zinc-400 dark:text-zinc-500 uppercase tracking-wider block font-semibold">
+              NEXT ACTION
+            </span>
+            <p className="text-xs text-zinc-800 dark:text-zinc-200 font-medium line-clamp-2 leading-relaxed">
+              {project.startHere}
+            </p>
+          </div>
         ) : (
-          <p className="text-xs text-zinc-500 line-clamp-1">
+          <p className="text-xs text-zinc-500 line-clamp-2 leading-relaxed">
             {project.description || "No next action set."}
           </p>
         )}
       </div>
 
-      <div className="flex items-center justify-between pt-2 border-t border-zinc-900 text-xs">
-        <span className="text-[11px] text-zinc-500">
+      <div className="flex items-center justify-between pt-3 border-t border-zinc-100 dark:border-zinc-800/60 text-xs">
+        <span className="text-[11px] text-zinc-400 font-mono">
           {formatRelativeTime(project.lastWorked)}
         </span>
 
@@ -62,14 +66,14 @@ export function ProjectCard({ project, onOpenSessionModal }: ProjectCardProps) {
           {onOpenSessionModal && (
             <button
               onClick={() => onOpenSessionModal(project.id, project.name)}
-              className="text-xs text-zinc-400 hover:text-white transition-colors"
+              className="text-xs text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white transition-colors cursor-pointer"
             >
               Log Session
             </button>
           )}
           <Link
             href={`/projects/${project.id}`}
-            className="inline-flex items-center gap-1 text-xs text-white hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-900 hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400 transition-colors"
           >
             <span>Open</span>
             <ArrowRight className="h-3 w-3" />

@@ -28,7 +28,7 @@ export default async function DashboardLayout({
   });
 
   return (
-    <div className="flex min-h-screen bg-zinc-950 text-zinc-100">
+    <div className="flex min-h-screen bg-zinc-50/60 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 transition-colors">
       {/* Desktop Left Sidebar */}
       <DesktopSidebar
         userEmail={user.email}
@@ -38,11 +38,10 @@ export default async function DashboardLayout({
 
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col min-w-0 pb-20 md:pb-8">
-        <AppHeader
-          userEmail={user.email}
-          userName={user.name}
-        />
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">{children}</main>
+        <AppHeader userEmail={user.email} userName={user.name} />
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto animate-in fade-in duration-300">
+          {children}
+        </main>
       </div>
 
       {/* Mobile Bottom Navigation */}

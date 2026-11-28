@@ -73,7 +73,7 @@ export function UpdateProjectModal({
         )}
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Project Name</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Project Name</label>
           <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -84,7 +84,7 @@ export function UpdateProjectModal({
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Description (Optional)</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Description (Optional)</label>
           <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -94,7 +94,7 @@ export function UpdateProjectModal({
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">
             Start Here / Next Exact Action
           </label>
           <Textarea
@@ -106,7 +106,7 @@ export function UpdateProjectModal({
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Status</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Status</label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {[
               { id: "ACTIVE", label: "Active" },

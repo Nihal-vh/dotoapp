@@ -68,7 +68,7 @@ export function EndSessionModal({
         )}
 
         <div>
-          <label className="text-xs font-medium text-zinc-300 block mb-1">
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">
             Where did you stop?
           </label>
           <Textarea
@@ -81,7 +81,7 @@ export function EndSessionModal({
         </div>
 
         <div>
-          <label className="text-xs font-medium text-zinc-300 block mb-1">
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">
             What is the next exact action?
           </label>
           <Textarea

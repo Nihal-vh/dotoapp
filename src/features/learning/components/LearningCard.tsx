@@ -6,6 +6,7 @@ import { formatRelativeTime } from "@/lib/utils";
 import { ArrowRight, Edit3 } from "lucide-react";
 import { Progress } from "@/components/ui/Progress";
 import { UpdateLearningModal } from "./UpdateLearningModal";
+import { StatusPill } from "@/components/shared/StatusPill";
 
 export interface LearningSummary {
   id: string;
@@ -40,47 +41,63 @@ export function LearningCard({ learning }: LearningCardProps) {
   const activeResource = learning.currentTopic?.activeResource;
 
   return (
-    <div className="rounded-2xl border border-zinc-800/70 bg-zinc-900/30 p-4 hover:border-zinc-700 hover:bg-zinc-900/50 transition-all flex flex-col justify-between space-y-3">
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <Link
-            href={`/learning/${learning.id}`}
-            className="font-semibold text-sm text-white hover:underline truncate"
-          >
-            {learning.title}
-          </Link>
-          <span className="text-[10px] text-zinc-500 font-mono">
-            {learning.progressPercent}%
-          </span>
+    <>
+      <div className="rounded-2xl border border-zinc-200/90 bg-white p-5 hover:border-zinc-300 shadow-2xs hover:shadow-xs transition-all dark:border-zinc-800/80 dark:bg-zinc-900/40 dark:hover:border-zinc-700 dark:hover:bg-zinc-900/70 flex flex-col justify-between space-y-3.5">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <Link
+              href={`/learning/${learning.id}`}
+              className="font-bold text-sm text-zinc-900 hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400 transition-colors truncate"
+            >
+              {learning.title}
+            </Link>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <StatusPill status={learning.status} />
+              <button
+                onClick={() => setIsEditOpen(true)}
+                className="text-zinc-400 hover:text-zinc-700 dark:text-zinc-500 dark:hover:text-zinc-200 p-1 rounded-md transition-colors cursor-pointer"
+                title="Edit Roadmap"
+              >
+                <Edit3 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">
+              <span>{learning.completedTopics}/{learning.totalTopics} topics</span>
+              <span className="font-semibold text-zinc-700 dark:text-zinc-300">{learning.progressPercent}%</span>
+            </div>
+            <Progress value={learning.progressPercent} />
+          </div>
+
+          {activeResource && (
+            <div className="rounded-xl bg-zinc-50 dark:bg-zinc-900/80 p-2.5 border border-zinc-200/80 dark:border-zinc-800/80 space-y-0.5">
+              <span className="font-mono text-[10px] text-zinc-400 uppercase tracking-wider block font-semibold">
+                CURRENT RESOURCE
+              </span>
+              <p className="text-xs text-zinc-800 dark:text-zinc-200 font-medium truncate">
+                {activeResource.title}
+              </p>
+              {activeResource.resumePoint && (
+                <p className="text-[11px] text-indigo-600 dark:text-indigo-400 truncate">
+                  &rarr; {activeResource.resumePoint}
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
-        <Progress value={learning.progressPercent} />
+        <div className="flex items-center justify-between pt-3 border-t border-zinc-100 dark:border-zinc-800/60 text-xs">
+          <span className="text-[11px] text-zinc-400 font-mono">
+            {formatRelativeTime(learning.updatedAt)}
+          </span>
 
-        {activeResource && (
-          <p className="text-xs text-zinc-400 truncate">
-            <span className="text-zinc-500">Resource:</span> {activeResource.title}
-            {activeResource.currentProgress && ` (${activeResource.currentProgress})`}
-          </p>
-        )}
-      </div>
-
-      <div className="flex items-center justify-between pt-2 border-t border-zinc-900 text-xs">
-        <span className="text-[11px] text-zinc-500">
-          {formatRelativeTime(learning.updatedAt)}
-        </span>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setIsEditOpen(true)}
-            className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-white transition-colors"
-          >
-            <Edit3 className="h-3 w-3" />
-            <span>Edit</span>
-          </button>
           <Link
             href={`/learning/${learning.id}`}
-            className="inline-flex items-center gap-1 text-xs text-white hover:underline font-medium"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-900 hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400 transition-colors"
           >
-            <span>Open</span>
+            <span>Roadmap</span>
             <ArrowRight className="h-3 w-3" />
           </Link>
         </div>
@@ -93,6 +110,6 @@ export function LearningCard({ learning }: LearningCardProps) {
           learning={learning}
         />
       )}
-    </div>
+    </>
   );
 }

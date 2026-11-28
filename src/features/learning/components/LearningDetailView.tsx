@@ -38,12 +38,12 @@ export function LearningDetailView({ learning }: LearningDetailViewProps) {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-6 max-w-4xl mx-auto pb-12">
       {/* Back & Actions */}
       <div className="flex items-center justify-between gap-4">
         <Link
           href="/learning"
-          className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>All Learning Roadmaps</span>
@@ -60,51 +60,47 @@ export function LearningDetailView({ learning }: LearningDetailViewProps) {
             <span>Edit Roadmap</span>
           </Button>
 
-          <Button
-            variant="ghost"
-            size="icon"
+          <button
             onClick={handleDelete}
-            isLoading={isDeleting}
-            className="h-8 w-8 text-zinc-500 hover:text-zinc-200"
+            disabled={isDeleting}
+            className="h-8 w-8 flex items-center justify-center rounded-lg text-zinc-400 hover:text-red-600 hover:bg-zinc-100 dark:text-zinc-500 dark:hover:text-red-400 dark:hover:bg-zinc-900 transition-colors cursor-pointer"
             title="Delete roadmap"
           >
             <Trash2 className="h-4 w-4" />
-          </Button>
+          </button>
         </div>
       </div>
 
       {/* Header Card */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-5 space-y-4">
+      <div className="rounded-2xl border border-zinc-200/90 bg-white p-6 space-y-4 shadow-2xs dark:border-zinc-800/80 dark:bg-zinc-950">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-white">{learning.title}</h1>
+              <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-white">{learning.title}</h1>
               <StatusPill status={learning.status} />
             </div>
             {learning.description && (
-              <p className="text-xs text-zinc-400 max-w-2xl leading-relaxed">
-                {learning.description}
-              </p>
+              <p className="text-xs text-zinc-600 dark:text-zinc-400">{learning.description}</p>
             )}
           </div>
 
-          <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 text-xs">
-            <span className="font-mono text-zinc-200 font-bold text-sm">
-              {progressPercent}%
-            </span>
-            <span className="text-zinc-500 text-[11px]">
-              {completedTopics} of {totalTopics} completed
-            </span>
+          <div className="text-left sm:text-right shrink-0">
+            <div className="text-xs font-mono font-bold text-zinc-900 dark:text-white">
+              {progressPercent}% Complete
+            </div>
+            <div className="text-[11px] text-zinc-500 font-mono">
+              {completedTopics} of {totalTopics} topics
+            </div>
           </div>
         </div>
 
-        <Progress value={progressPercent} />
+        <Progress value={progressPercent} color="indigo" />
       </div>
 
-      {/* Roadmap Timeline */}
+      {/* Topics Timeline */}
       <RoadmapTimeline learningItemId={learning.id} topics={learning.topics} />
 
-      {/* Edit Roadmap Modal */}
+      {/* Edit Modal */}
       {isEditOpen && (
         <UpdateLearningModal
           isOpen={isEditOpen}

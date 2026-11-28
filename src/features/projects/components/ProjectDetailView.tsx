@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Trash2, Edit3 } from "lucide-react";
+import { ArrowLeft, Trash2, Edit3, Sparkles } from "lucide-react";
 import { MilestoneList } from "./MilestoneList";
 import { SessionHistoryList } from "./SessionHistoryList";
 import { EndSessionModal } from "./EndSessionModal";
@@ -10,6 +10,7 @@ import { UpdateProjectModal } from "./UpdateProjectModal";
 import { formatRelativeTime } from "@/lib/utils";
 import { updateProjectStatusAction, deleteProjectAction } from "../actions";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/Button";
 
 interface ProjectDetailViewProps {
   project: {
@@ -65,12 +66,12 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto pb-10">
+    <div className="space-y-6 max-w-4xl mx-auto pb-12">
       {/* Top Header */}
       <div className="flex items-center justify-between gap-4">
         <Link
           href="/projects"
-          className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Projects</span>
@@ -80,7 +81,7 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
           <select
             value={project.status}
             onChange={(e) => handleStatusChange(e.target.value)}
-            className="h-8 rounded-lg border border-zinc-800 bg-zinc-900 px-2 text-xs text-zinc-200 focus:outline-none"
+            className="h-8 rounded-lg border border-zinc-200 bg-white px-2 text-xs font-medium text-zinc-800 shadow-2xs focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer"
           >
             <option value="ACTIVE">Active</option>
             <option value="PAUSED">Paused</option>
@@ -88,25 +89,30 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
             <option value="ARCHIVED">Archived</option>
           </select>
 
-          <button
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => setIsEditModalOpen(true)}
-            className="h-8 px-2.5 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 text-xs font-medium hover:text-white hover:border-zinc-700 transition-colors flex items-center gap-1.5"
+            className="h-8 text-xs gap-1.5"
           >
             <Edit3 className="h-3.5 w-3.5" />
             <span>Edit</span>
-          </button>
+          </Button>
 
-          <button
+          <Button
+            variant="default"
+            size="sm"
             onClick={() => setIsSessionModalOpen(true)}
-            className="h-8 px-3 rounded-lg bg-white text-zinc-950 text-xs font-semibold hover:bg-zinc-200 transition-colors"
+            className="h-8 text-xs font-semibold gap-1.5"
           >
-            Log Session
-          </button>
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Log Session</span>
+          </Button>
 
           <button
             onClick={handleDelete}
             disabled={isDeleting}
-            className="h-8 w-8 flex items-center justify-center text-zinc-500 hover:text-zinc-300 transition-colors"
+            className="h-8 w-8 flex items-center justify-center rounded-lg text-zinc-400 hover:text-red-600 hover:bg-zinc-100 dark:text-zinc-500 dark:hover:text-red-400 dark:hover:bg-zinc-900 transition-colors cursor-pointer"
             title="Delete project"
           >
             <Trash2 className="h-4 w-4" />
@@ -115,28 +121,30 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
       </div>
 
       {/* Project Card */}
-      <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/30 p-5 space-y-3">
+      <div className="rounded-2xl border border-zinc-200/90 bg-white p-6 space-y-3.5 shadow-2xs dark:border-zinc-800/80 dark:bg-zinc-900/40">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold text-white">{project.name}</h1>
-          <span className="text-xs text-zinc-500">
+          <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-white">{project.name}</h1>
+          <span className="text-xs font-mono text-zinc-400">
             {formatRelativeTime(project.lastWorked)}
           </span>
         </div>
 
         {project.description && (
-          <p className="text-xs text-zinc-400 leading-relaxed">
+          <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
             {project.description}
           </p>
         )}
 
         {project.startHere && (
-          <div className="pt-1">
-            <span className="text-[11px] text-zinc-500 uppercase tracking-wider font-medium block">
-              Start Here / Next Action
-            </span>
-            <p className="text-sm font-semibold text-white mt-0.5">
-              {project.startHere}
-            </p>
+          <div className="pt-2">
+            <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/50 p-3.5 text-xs dark:border-zinc-700 dark:bg-zinc-900/80 space-y-1">
+              <span className="font-mono text-[10px] uppercase tracking-wider font-bold text-indigo-700 dark:text-zinc-400 block">
+                START HERE / NEXT ACTION
+              </span>
+              <p className="text-sm font-semibold text-zinc-900 dark:text-white leading-snug">
+                {project.startHere}
+              </p>
+            </div>
           </div>
         )}
       </div>
@@ -156,7 +164,7 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
         />
       )}
 
-      {isSessionModalOpen && (
+      {sessionModalStateIsOpen(isSessionModalOpen) && (
         <EndSessionModal
           isOpen={isSessionModalOpen}
           onClose={() => setIsSessionModalOpen(false)}
@@ -166,4 +174,8 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
       )}
     </div>
   );
+}
+
+function sessionModalStateIsOpen(open: boolean) {
+  return open;
 }

@@ -72,7 +72,7 @@ export function CreateReadingModal({ isOpen, onClose }: CreateReadingModalProps)
         )}
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Title</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Title</label>
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -84,7 +84,7 @@ export function CreateReadingModal({ isOpen, onClose }: CreateReadingModalProps)
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-xs font-semibold text-zinc-300 block mb-1">Author (Optional)</label>
+            <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Author (Optional)</label>
             <Input
               value={author}
               onChange={(e) => setAuthor(e.target.value)}
@@ -92,7 +92,7 @@ export function CreateReadingModal({ isOpen, onClose }: CreateReadingModalProps)
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-zinc-300 block mb-1">Reading Type</label>
+            <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Reading Type</label>
             <select
               value={type}
               onChange={(e) => setType(e.target.value)}
@@ -110,7 +110,7 @@ export function CreateReadingModal({ isOpen, onClose }: CreateReadingModalProps)
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-xs font-semibold text-zinc-300 block mb-1">Current Page</label>
+            <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Current Page</label>
             <Input
               type="number"
               value={currentPage}
@@ -119,7 +119,7 @@ export function CreateReadingModal({ isOpen, onClose }: CreateReadingModalProps)
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-zinc-300 block mb-1">Total Pages</label>
+            <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Total Pages</label>
             <Input
               type="number"
               value={totalPages}
@@ -130,7 +130,7 @@ export function CreateReadingModal({ isOpen, onClose }: CreateReadingModalProps)
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Current Chapter / Section</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Current Chapter / Section</label>
           <Input
             value={currentChapter}
             onChange={(e) => setCurrentChapter(e.target.value)}

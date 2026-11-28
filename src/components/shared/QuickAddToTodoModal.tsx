@@ -96,7 +96,7 @@ export function QuickAddToTodoModal({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="text-xs font-medium text-zinc-300 block mb-1.5">Task Title</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1.5">Task Title</label>
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -106,7 +106,7 @@ export function QuickAddToTodoModal({
         </div>
 
         <div>
-          <label className="text-xs font-medium text-zinc-300 block mb-1.5">Description / Notes (Optional)</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1.5">Description / Notes (Optional)</label>
           <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -117,15 +117,15 @@ export function QuickAddToTodoModal({
 
         {/* Schedule Destination */}
         <div>
-          <label className="text-xs font-medium text-zinc-300 block mb-1.5">Schedule For</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1.5">Schedule For</label>
           <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
               onClick={() => setScheduleType("TODAY")}
-              className={`flex items-center justify-center gap-1.5 rounded-lg border p-2 text-xs font-medium transition-all ${
+              className={`flex items-center justify-center gap-1.5 rounded-lg border p-2 text-xs font-medium transition-all cursor-pointer ${
                 scheduleType === "TODAY"
-                  ? "border-zinc-500 bg-zinc-800 text-white font-bold"
-                  : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+                  ? "border-zinc-900 bg-zinc-900 text-white font-semibold shadow-2xs dark:border-zinc-500 dark:bg-zinc-800 dark:text-white"
+                  : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-200"
               }`}
             >
               <Calendar className="h-3.5 w-3.5" />
@@ -135,10 +135,10 @@ export function QuickAddToTodoModal({
             <button
               type="button"
               onClick={() => setScheduleType("TOMORROW")}
-              className={`flex items-center justify-center gap-1.5 rounded-lg border p-2 text-xs font-medium transition-all ${
+              className={`flex items-center justify-center gap-1.5 rounded-lg border p-2 text-xs font-medium transition-all cursor-pointer ${
                 scheduleType === "TOMORROW"
-                  ? "border-zinc-500 bg-zinc-800 text-white font-bold"
-                  : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+                  ? "border-zinc-900 bg-zinc-900 text-white font-semibold shadow-2xs dark:border-zinc-500 dark:bg-zinc-800 dark:text-white"
+                  : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-200"
               }`}
             >
               <Calendar className="h-3.5 w-3.5" />
@@ -148,10 +148,10 @@ export function QuickAddToTodoModal({
             <button
               type="button"
               onClick={() => setScheduleType("BACKLOG")}
-              className={`flex items-center justify-center gap-1.5 rounded-lg border p-2 text-xs font-medium transition-all ${
+              className={`flex items-center justify-center gap-1.5 rounded-lg border p-2 text-xs font-medium transition-all cursor-pointer ${
                 scheduleType === "BACKLOG"
-                  ? "border-zinc-500 bg-zinc-800 text-white font-bold"
-                  : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+                  ? "border-zinc-900 bg-zinc-900 text-white font-semibold shadow-2xs dark:border-zinc-500 dark:bg-zinc-800 dark:text-white"
+                  : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-200"
               }`}
             >
               <Layers className="h-3.5 w-3.5" />
@@ -161,13 +161,13 @@ export function QuickAddToTodoModal({
         </div>
 
         {/* Optional Alarm Reminder */}
-        <div className="space-y-2 pt-1 border-t border-zinc-900">
+        <div className="space-y-2 pt-2 border-t border-zinc-100 dark:border-zinc-900">
           <div className="flex items-center justify-between">
             <label
               htmlFor="quickModalHasReminder"
-              className="text-xs text-zinc-300 flex items-center gap-1.5 cursor-pointer"
+              className="text-xs text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 cursor-pointer font-medium"
             >
-              <Bell className="h-3.5 w-3.5 text-amber-400" />
+              <Bell className="h-3.5 w-3.5 text-amber-500" />
               <span>Set Push Alarm Reminder</span>
             </label>
             <input
@@ -175,7 +175,7 @@ export function QuickAddToTodoModal({
               type="checkbox"
               checked={hasReminder}
               onChange={(e) => setHasReminder(e.target.checked)}
-              className="rounded bg-zinc-900 border-zinc-700 text-white h-4 w-4"
+              className="rounded bg-white border-zinc-300 text-zinc-900 dark:bg-zinc-900 dark:border-zinc-700 dark:text-white h-4 w-4"
             />
           </div>
 
@@ -222,17 +222,17 @@ export function QuickAddToTodoModal({
 
         {/* Priority */}
         <div>
-          <label className="text-xs font-medium text-zinc-300 block mb-1.5">Priority</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1.5">Priority</label>
           <div className="flex gap-2">
             {["LOW", "MEDIUM", "HIGH", "URGENT"].map((p) => (
               <button
                 key={p}
                 type="button"
                 onClick={() => setPriority(p)}
-                className={`flex-1 rounded-lg border py-1.5 text-xs font-medium transition-all ${
+                className={`flex-1 rounded-lg border py-1.5 text-xs font-medium transition-all cursor-pointer ${
                   priority === p
-                    ? "border-zinc-500 bg-zinc-100 text-zinc-950 font-bold"
-                    : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700"
+                    ? "border-zinc-900 bg-zinc-900 text-white font-bold shadow-2xs dark:border-zinc-500 dark:bg-zinc-100 dark:text-zinc-950"
+                    : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400"
                 }`}
               >
                 {p}
@@ -241,7 +241,7 @@ export function QuickAddToTodoModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-800">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800">
           <Button type="button" variant="ghost" size="sm" onClick={onClose}>
             Cancel
           </Button>

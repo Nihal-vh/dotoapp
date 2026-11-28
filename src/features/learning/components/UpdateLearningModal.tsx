@@ -70,7 +70,7 @@ export function UpdateLearningModal({
         )}
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Learning Subject</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Learning Subject</label>
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -81,7 +81,7 @@ export function UpdateLearningModal({
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Description (Optional)</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Description (Optional)</label>
           <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -91,7 +91,7 @@ export function UpdateLearningModal({
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Status</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Status</label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {[
               { id: "NOT_STARTED", label: "Not Started" },

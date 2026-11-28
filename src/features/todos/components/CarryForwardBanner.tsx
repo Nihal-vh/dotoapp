@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, AlertCircle } from "lucide-react";
 import { carryForwardTodosAction, skipTodosAction } from "../actions";
+import { Button } from "@/components/ui/Button";
 
 interface OverdueTodoData {
   id: string;
@@ -36,9 +37,10 @@ export function CarryForwardBanner({ overdueTodos }: CarryForwardBannerProps) {
   };
 
   return (
-    <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3.5 text-xs flex items-center justify-between gap-3">
-      <div className="min-w-0">
-        <p className="text-zinc-200 font-medium truncate">
+    <div className="rounded-2xl border border-amber-200/90 bg-amber-50/80 p-4 text-xs flex items-center justify-between gap-3 shadow-2xs dark:border-amber-500/20 dark:bg-amber-500/10 transition-colors">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+        <p className="text-amber-900 dark:text-amber-200 font-medium truncate">
           {overdueTodos.length} unfinished {overdueTodos.length === 1 ? "task" : "tasks"} from earlier days.
         </p>
       </div>
@@ -47,18 +49,20 @@ export function CarryForwardBanner({ overdueTodos }: CarryForwardBannerProps) {
         <button
           onClick={handleSkipAll}
           disabled={isPending}
-          className="text-zinc-500 hover:text-zinc-300 text-xs px-2 py-1 transition-colors"
+          className="text-amber-800/80 hover:text-amber-950 dark:text-amber-400/80 dark:hover:text-amber-200 text-xs px-2 py-1 transition-colors cursor-pointer"
         >
           Dismiss
         </button>
-        <button
+        <Button
           onClick={handleCarryForwardAll}
           disabled={isPending}
-          className="flex items-center gap-1 bg-white text-zinc-950 font-semibold px-3 py-1 rounded-lg text-xs hover:bg-zinc-200 transition-colors"
+          size="sm"
+          variant="default"
+          className="h-7 text-xs gap-1"
         >
           <span>Move to Today</span>
           <ArrowRight className="h-3 w-3" />
-        </button>
+        </Button>
       </div>
     </div>
   );

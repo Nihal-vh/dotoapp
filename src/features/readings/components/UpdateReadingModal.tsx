@@ -105,7 +105,7 @@ export function UpdateReadingModal({
         )}
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Title</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Title</label>
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -117,7 +117,7 @@ export function UpdateReadingModal({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-xs font-semibold text-zinc-300 block mb-1">Author / Source</label>
+            <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Author / Source</label>
             <Input
               value={author}
               onChange={(e) => setAuthor(e.target.value)}
@@ -125,7 +125,7 @@ export function UpdateReadingModal({
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-zinc-300 block mb-1">Type</label>
+            <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Type</label>
             <select
               value={type}
               onChange={(e) => setType(e.target.value)}
@@ -178,7 +178,7 @@ export function UpdateReadingModal({
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-zinc-300 block mb-1">
+            <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">
               Total Pages / %
             </label>
             <Input
@@ -217,7 +217,7 @@ export function UpdateReadingModal({
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">
             Notes / Insights
           </label>
           <Textarea
@@ -229,7 +229,7 @@ export function UpdateReadingModal({
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Status</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Status</label>
           <div className="flex gap-2">
             {[
               { id: "IN_PROGRESS", label: "In Progress" },

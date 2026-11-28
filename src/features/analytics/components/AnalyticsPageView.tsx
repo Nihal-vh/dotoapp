@@ -3,9 +3,8 @@
 import React from "react";
 import { ActivityHeatmap, DayActivity } from "./ActivityHeatmap";
 import { ProgressChart, PeriodProgressData } from "./ProgressChart";
-import { formatRelativeTime } from "@/lib/utils";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Activity, CheckCircle2, Clock, Flame } from "lucide-react";
 
 export interface ProjectAnalytics {
   id: string;
@@ -60,47 +59,57 @@ export function AnalyticsPageView({
     hours > 0 ? `${hours}h ${minutes > 0 ? `${minutes}m` : ""}` : `${minutes}m`;
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto pb-10">
+    <div className="space-y-6 max-w-5xl mx-auto pb-12">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-white">Analytics</h1>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            Continuity metrics, weekly/monthly charts, and activity heatmap.
-          </p>
-        </div>
+      <div>
+        <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-white">Analytics</h1>
+        <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+          Continuity metrics, velocity trends, and activity heatmap.
+        </p>
       </div>
 
       {/* 4 Summary Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/30 p-4 space-y-1">
-          <span className="text-[11px] text-zinc-500 font-medium uppercase tracking-wider block">
-            Sessions Logged
-          </span>
-          <p className="text-xl font-bold text-white">{totalSessions}</p>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+        <div className="rounded-2xl border border-zinc-200/90 bg-white p-4 space-y-1.5 shadow-2xs dark:border-zinc-800/80 dark:bg-zinc-900/40">
+          <div className="flex items-center gap-1.5 text-zinc-500">
+            <Activity className="h-3.5 w-3.5 text-indigo-500" />
+            <span className="text-[11px] font-mono uppercase tracking-wider block font-semibold">
+              Sessions Logged
+            </span>
+          </div>
+          <p className="text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">{totalSessions}</p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/30 p-4 space-y-1">
-          <span className="text-[11px] text-zinc-500 font-medium uppercase tracking-wider block">
-            Tasks Completed
-          </span>
-          <p className="text-xl font-bold text-white">{totalTasksCompleted}</p>
+        <div className="rounded-2xl border border-zinc-200/90 bg-white p-4 space-y-1.5 shadow-2xs dark:border-zinc-800/80 dark:bg-zinc-900/40">
+          <div className="flex items-center gap-1.5 text-zinc-500">
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+            <span className="text-[11px] font-mono uppercase tracking-wider block font-semibold">
+              Tasks Done
+            </span>
+          </div>
+          <p className="text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">{totalTasksCompleted}</p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/30 p-4 space-y-1">
-          <span className="text-[11px] text-zinc-500 font-medium uppercase tracking-wider block">
-            Focus Time
-          </span>
-          <p className="text-xl font-bold text-white">
+        <div className="rounded-2xl border border-zinc-200/90 bg-white p-4 space-y-1.5 shadow-2xs dark:border-zinc-800/80 dark:bg-zinc-900/40">
+          <div className="flex items-center gap-1.5 text-zinc-500">
+            <Clock className="h-3.5 w-3.5 text-amber-500" />
+            <span className="text-[11px] font-mono uppercase tracking-wider block font-semibold">
+              Focus Time
+            </span>
+          </div>
+          <p className="text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">
             {totalDurationMinutes > 0 ? timeFormatted : "—"}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/30 p-4 space-y-1">
-          <span className="text-[11px] text-zinc-500 font-medium uppercase tracking-wider block">
-            Active Streak
-          </span>
-          <p className="text-xl font-bold text-white">
+        <div className="rounded-2xl border border-zinc-200/90 bg-white p-4 space-y-1.5 shadow-2xs dark:border-zinc-800/80 dark:bg-zinc-900/40">
+          <div className="flex items-center gap-1.5 text-zinc-500">
+            <Flame className="h-3.5 w-3.5 text-rose-500" />
+            <span className="text-[11px] font-mono uppercase tracking-wider block font-semibold">
+              Active Streak
+            </span>
+          </div>
+          <p className="text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">
             {currentStreak} {currentStreak === 1 ? "day" : "days"}
           </p>
         </div>
@@ -109,7 +118,7 @@ export function AnalyticsPageView({
       {/* Weekly & Monthly Progress Chart */}
       <ProgressChart weeklyData={weeklyData} monthlyData={monthlyData} />
 
-      {/* Git-like Contribution Heatmap */}
+      {/* Contribution Heatmap */}
       <ActivityHeatmap
         days={days}
         totalActions={totalActions}
@@ -120,8 +129,8 @@ export function AnalyticsPageView({
       {/* 2-Column Split: Projects Summary + Recent Session Log */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Project Breakdown */}
-        <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/30 p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-white">
+        <div className="rounded-2xl border border-zinc-200/90 bg-white p-5 space-y-3.5 shadow-2xs dark:border-zinc-800/80 dark:bg-zinc-900/40">
+          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
             Project Continuity
           </h2>
 
@@ -133,10 +142,10 @@ export function AnalyticsPageView({
                 <Link
                   key={proj.id}
                   href={`/projects/${proj.id}`}
-                  className="flex items-center justify-between p-3 rounded-xl bg-zinc-900/50 hover:bg-zinc-900 border border-zinc-850 transition-colors group"
+                  className="flex items-center justify-between p-3 rounded-xl bg-zinc-50 hover:bg-zinc-100/80 border border-zinc-200/60 dark:bg-zinc-900/50 dark:hover:bg-zinc-900 dark:border-zinc-800 transition-colors group"
                 >
                   <div className="space-y-0.5 truncate">
-                    <span className="font-medium text-xs text-white group-hover:underline truncate block">
+                    <span className="font-semibold text-xs text-zinc-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 truncate block">
                       {proj.name}
                     </span>
                     <span className="text-[11px] text-zinc-500">
@@ -144,46 +153,49 @@ export function AnalyticsPageView({
                     </span>
                   </div>
 
-                  <ArrowRight className="h-3.5 w-3.5 text-zinc-600 group-hover:text-white transition-colors shrink-0 ml-2" />
+                  <ArrowRight className="h-3.5 w-3.5 text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white transition-colors shrink-0 ml-2" />
                 </Link>
               ))}
             </div>
           )}
         </div>
 
-        {/* Recent Session Logs */}
-        <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/30 p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-white">
-            Recent Session Logs
+        {/* Recent Sessions */}
+        <div className="rounded-2xl border border-zinc-200/90 bg-white p-5 space-y-3.5 shadow-2xs dark:border-zinc-800/80 dark:bg-zinc-900/40">
+          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
+            Recent Work Sessions
           </h2>
 
           {recentSessions.length === 0 ? (
-            <p className="text-xs text-zinc-500 py-4 text-center">No sessions logged yet.</p>
+            <p className="text-xs text-zinc-500 py-4 text-center">No logged sessions yet.</p>
           ) : (
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {recentSessions.map((session) => (
                 <div
                   key={session.id}
-                  className="p-3 rounded-xl bg-zinc-900/50 border border-zinc-850 text-xs space-y-1.5"
+                  className="p-3 rounded-xl bg-zinc-50 border border-zinc-200/60 dark:bg-zinc-900/50 dark:border-zinc-800 text-xs space-y-1.5"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-white truncate">
+                    <span className="font-semibold text-zinc-900 dark:text-white truncate">
                       {session.projectName}
                     </span>
-                    <span className="text-[10px] text-zinc-500">
-                      {formatRelativeTime(session.createdAt)}
+                    <span className="text-[10px] text-zinc-400 font-mono">
+                      {new Date(session.createdAt).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                      })}
                     </span>
                   </div>
 
-                  {session.stoppedAt && (
-                    <p className="text-zinc-400 text-[11px]">
-                      <span className="text-zinc-500">Stopped:</span> {session.stoppedAt}
-                    </p>
+                  {session.nextAction && (
+                    <div className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">
+                      Next: {session.nextAction}
+                    </div>
                   )}
 
-                  {session.nextAction && (
-                    <p className="text-zinc-200 text-[11px] font-medium">
-                      <span className="text-zinc-500">Next:</span> {session.nextAction}
+                  {session.stoppedAt && (
+                    <p className="text-zinc-500 text-[11px] line-clamp-1">
+                      Stopped at: {session.stoppedAt}
                     </p>
                   )}
                 </div>

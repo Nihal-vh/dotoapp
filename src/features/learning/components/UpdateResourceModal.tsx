@@ -104,7 +104,7 @@ export function UpdateResourceModal({
         )}
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Resource Title</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Resource Title</label>
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -115,7 +115,7 @@ export function UpdateResourceModal({
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Resource Type</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Resource Type</label>
           <div className="grid grid-cols-3 gap-2">
             {[
               { id: "YOUTUBE", label: "YouTube" },
@@ -178,7 +178,7 @@ export function UpdateResourceModal({
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-zinc-300 block mb-1">
+              <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">
                 Total Duration
               </label>
               <Input
@@ -190,7 +190,7 @@ export function UpdateResourceModal({
           </div>
         ) : (
           <div>
-            <label className="text-xs font-semibold text-zinc-300 block mb-1">
+            <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">
               Current Progress (%) or Section
             </label>
             <Input
@@ -219,7 +219,7 @@ export function UpdateResourceModal({
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">
             Notes / Insights
           </label>
           <Textarea
@@ -231,7 +231,7 @@ export function UpdateResourceModal({
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-zinc-300 block mb-1">Status</label>
+          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Status</label>
           <div className="grid grid-cols-3 gap-2">
             {[
               { id: "NOT_STARTED", label: "Not Started" },
