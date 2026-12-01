@@ -8,6 +8,15 @@ require_once __DIR__ . '/includes/auth.php';
 
 $user = requireAuth();
 $features = getUserFeatures($user);
+$mcpMeta = getUserMcpMeta($user);
+$newMcpToken = $_SESSION['new_mcp_token'] ?? null;
+unset($_SESSION['new_mcp_token']);
+
+$scheme = isRequestHttps() ? 'https' : 'http';
+$host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+$scriptDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/profile.php')), '/');
+$mcpEndpointUrl = $scheme . '://' . $host . ($scriptDir === '' ? '' : $scriptDir) . '/mcp.php';
+
 $dbDriver = strtoupper(Database::getDriver());
 
 $activeNav = 'profile';
@@ -244,6 +253,120 @@ require_once __DIR__ . '/includes/layout-start.php';
                     <button type="button" onclick="toggleTheme()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-100 dark:bg-[#202023] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-600 transition cursor-pointer">
                         Switch Light / Dark
                     </button>
+                </div>
+            </div>
+
+            <!-- Gemini & MCP Integration -->
+            <div class="rounded-2xl bg-white dark:bg-[#18181b] shadow-card p-5 sm:p-6 space-y-4">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h2 class="text-xs font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="cpu" class="w-4 h-4 text-zinc-400"></i>
+                            <span>Gemini &amp; MCP Server</span>
+                        </h2>
+                        <p class="text-[11px] text-zinc-400 mt-0.5">
+                            Let Gemini read, create, and edit your tasks, projects, parts, goals, ideas, and books.
+                        </p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold <?= $mcpMeta['enabled'] ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400' ?>">
+                        <?= $mcpMeta['enabled'] ? 'Active' : 'Off' ?>
+                    </span>
+                </div>
+
+                <?php if ($newMcpToken): ?>
+                    <div class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 space-y-2">
+                        <div class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                            Copy your new MCP Bearer Token (shown once):
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <input type="text" readonly id="mcp-new-token" value="<?= e($newMcpToken) ?>" class="flex-1 min-w-0 rounded-lg bg-white dark:bg-[#18181b] px-2.5 py-1.5 text-[11px] font-mono text-zinc-900 dark:text-white border-0">
+                            <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('mcp-new-token').value); if(window.showToast) window.showToast('MCP token copied', 'success');" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 cursor-pointer shrink-0">
+                                Copy
+                            </button>
+                        </div>
+                    </div>
+                <?php elseif ($mcpMeta['enabled']): ?>
+                    <div class="p-3 rounded-xl bg-zinc-50 dark:bg-[#202023] flex items-center justify-between gap-2 text-xs">
+                        <span class="font-mono text-[11px] text-zinc-600 dark:text-zinc-300"><?= e($mcpMeta['token_preview']) ?></span>
+                        <span class="text-[10px] text-zinc-400"><?= !empty($mcpMeta['created_at']) ? formatRelativeTime($mcpMeta['created_at']) : '' ?></span>
+                    </div>
+                <?php endif; ?>
+
+                <div class="space-y-1.5">
+                    <div class="text-[11px] font-medium text-zinc-500">Remote MCP Endpoint (HTTP POST)</div>
+                    <div class="flex items-center gap-1.5">
+                        <input type="text" readonly id="mcp-url-input" value="<?= e($mcpEndpointUrl) ?>" class="flex-1 min-w-0 rounded-xl bg-zinc-100/70 dark:bg-[#202023] px-3 py-1.5 text-[11px] font-mono text-zinc-700 dark:text-zinc-300 border-0">
+                        <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('mcp-url-input').value); if(window.showToast) window.showToast('MCP URL copied', 'success');" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-100 dark:bg-[#202023] text-zinc-700 dark:text-zinc-200 cursor-pointer shrink-0">
+                            Copy
+                        </button>
+                    </div>
+                </div>
+
+                <?php
+                    $shownToken = $newMcpToken ?: 'YOUR_DOTO_MCP_TOKEN';
+                    $geminiHttpSnippet = json_encode([
+                        'mcpServers' => [
+                            'doto' => [
+                                'httpUrl' => $mcpEndpointUrl,
+                                'headers' => [
+                                    'Authorization' => 'Bearer ' . $shownToken,
+                                ],
+                            ],
+                        ],
+                    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+                    $stdioBridgeSnippet = json_encode([
+                        'mcpServers' => [
+                            'doto' => [
+                                'command' => 'php',
+                                'args' => [__DIR__ . '/mcp-stdio.php'],
+                                'env' => [
+                                    'DOTO_MCP_URL' => $mcpEndpointUrl,
+                                    'DOTO_MCP_TOKEN' => $shownToken,
+                                ],
+                            ],
+                        ],
+                    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+                ?>
+
+                <details class="rounded-xl bg-zinc-50 dark:bg-[#202023] p-3" <?= $newMcpToken ? 'open' : '' ?>>
+                    <summary class="text-[11px] font-semibold text-zinc-700 dark:text-zinc-200 cursor-pointer select-none">
+                        Gemini CLI / Antigravity Config Snippets
+                    </summary>
+                    <div class="mt-2.5 space-y-2.5">
+                        <div>
+                            <div class="flex items-center justify-between text-[10px] text-zinc-400 mb-1">
+                                <span>Gemini CLI (~/.gemini/settings.json &middot; HTTP)</span>
+                                <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('gemini-http-cfg').value); if(window.showToast) window.showToast('Config copied', 'success');" class="underline cursor-pointer">Copy</button>
+                            </div>
+                            <textarea readonly id="gemini-http-cfg" rows="7" class="w-full rounded-lg bg-white dark:bg-[#18181b] p-2.5 text-[10px] font-mono text-zinc-700 dark:text-zinc-300 border-0 focus:outline-none"><?= e((string)$geminiHttpSnippet) ?></textarea>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between text-[10px] text-zinc-400 mb-1">
+                                <span>Antigravity / stdio Bridge (mcp_config.json)</span>
+                                <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('gemini-stdio-cfg').value); if(window.showToast) window.showToast('Bridge config copied', 'success');" class="underline cursor-pointer">Copy</button>
+                            </div>
+                            <textarea readonly id="gemini-stdio-cfg" rows="8" class="w-full rounded-lg bg-white dark:bg-[#18181b] p-2.5 text-[10px] font-mono text-zinc-700 dark:text-zinc-300 border-0 focus:outline-none"><?= e((string)$stdioBridgeSnippet) ?></textarea>
+                        </div>
+                    </div>
+                </details>
+
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                    <form action="actions.php?action=generate_mcp_token" method="POST">
+                        <?= csrfField() ?>
+                        <input type="hidden" name="redirect_to" value="profile.php">
+                        <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer">
+                            <?= $mcpMeta['enabled'] ? 'Regenerate MCP Token' : 'Generate MCP Token' ?>
+                        </button>
+                    </form>
+                    <?php if ($mcpMeta['enabled']): ?>
+                        <form action="actions.php?action=revoke_mcp_token" method="POST">
+                            <?= csrfField() ?>
+                            <input type="hidden" name="redirect_to" value="profile.php">
+                            <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition cursor-pointer">
+                                Revoke
+                            </button>
+                        </form>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>

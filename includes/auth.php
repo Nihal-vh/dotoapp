@@ -383,3 +383,92 @@ function hasFeature(?array $user, string $feature): bool
     $features = getUserFeatures($user);
     return $features[$feature] ?? true;
 }
+
+/**
+ * Generates and stores a new per-user MCP API token (returns plaintext token once).
+ */
+function generateUserMcpToken(PDO $db, string $userId): string
+{
+    $token = 'doto_mcp_' . bin2hex(random_bytes(24));
+    $hash = hash('sha256', $token);
+
+    $stmt = $db->prepare('SELECT preferences FROM users WHERE id = ? LIMIT 1');
+    $stmt->execute([$userId]);
+    $raw = $stmt->fetchColumn();
+    $prefs = $raw ? json_decode((string)$raw, true) : [];
+    if (!is_array($prefs)) {
+        $prefs = [];
+    }
+
+    $prefs['mcp'] = [
+        'token_hash' => $hash,
+        'token_preview' => substr($token, 0, 14) . '...' . substr($token, -4),
+        'created_at' => gmdate('c'),
+    ];
+
+    $uStmt = $db->prepare('UPDATE users SET preferences = ?, updated_at = ? WHERE id = ?');
+    $uStmt->execute([json_encode($prefs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), date('Y-m-d H:i:s'), $userId]);
+
+    return $token;
+}
+
+/**
+ * Revokes the current user's MCP API token.
+ */
+function revokeUserMcpToken(PDO $db, string $userId): void
+{
+    $stmt = $db->prepare('SELECT preferences FROM users WHERE id = ? LIMIT 1');
+    $stmt->execute([$userId]);
+    $raw = $stmt->fetchColumn();
+    $prefs = $raw ? json_decode((string)$raw, true) : [];
+    if (!is_array($prefs)) {
+        return;
+    }
+    unset($prefs['mcp']);
+    $uStmt = $db->prepare('UPDATE users SET preferences = ?, updated_at = ? WHERE id = ?');
+    $uStmt->execute([json_encode($prefs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), date('Y-m-d H:i:s'), $userId]);
+}
+
+/**
+ * Returns non-sensitive metadata about the user's MCP token.
+ */
+function getUserMcpMeta(?array $user): array
+{
+    if (empty($user['preferences'])) {
+        return ['enabled' => false, 'token_preview' => '', 'created_at' => ''];
+    }
+    $prefs = json_decode((string)$user['preferences'], true);
+    if (!is_array($prefs) || empty($prefs['mcp']['token_hash'])) {
+        return ['enabled' => false, 'token_preview' => '', 'created_at' => ''];
+    }
+    return [
+        'enabled' => true,
+        'token_preview' => (string)($prefs['mcp']['token_preview'] ?? 'doto_mcp_...'),
+        'created_at' => (string)($prefs['mcp']['created_at'] ?? ''),
+    ];
+}
+
+/**
+ * Authenticates an incoming MCP API Bearer token and returns the user row.
+ */
+function authenticateMcpToken(PDO $db, string $token): ?array
+{
+    $token = trim($token);
+    if ($token === '' || !str_starts_with($token, 'doto_mcp_')) {
+        return null;
+    }
+    $incomingHash = hash('sha256', $token);
+
+    $stmt = $db->query('SELECT id, email, name, avatar_url, preferences, created_at FROM users');
+    while ($row = $stmt->fetch()) {
+        if (empty($row['preferences'])) {
+            continue;
+        }
+        $prefs = json_decode((string)$row['preferences'], true);
+        $storedHash = $prefs['mcp']['token_hash'] ?? '';
+        if (is_string($storedHash) && $storedHash !== '' && hash_equals($storedHash, $incomingHash)) {
+            return $row;
+        }
+    }
+    return null;
+}

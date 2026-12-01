@@ -641,6 +641,20 @@ try {
             break;
         }
 
+        case 'generate_mcp_token': {
+            $token = generateUserMcpToken($db, $userId);
+            $_SESSION['new_mcp_token'] = $token;
+            respond(true, 'New Gemini MCP token generated. Copy it below!');
+            break;
+        }
+
+        case 'revoke_mcp_token': {
+            unset($_SESSION['new_mcp_token']);
+            revokeUserMcpToken($db, $userId);
+            respond(true, 'MCP access token revoked.');
+            break;
+        }
+
         // --- HARDWARE PROJECT PARTS (BOM COLLECTOR) ---
         case 'create_project_part': {
             $projectId = $_POST['project_id'] ?? '';

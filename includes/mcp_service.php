@@ -1,0 +1,1190 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * DOTO Model Context Protocol (MCP) Service
+ * Implements JSON-RPC 2.0 methods (`initialize`, `ping`, `tools/list`, `tools/call`)
+ * exposing full Read, Create, Edit, and Delete tools for Gemini & MCP clients.
+ */
+
+function getMcpToolsCatalog(): array
+{
+    $emptyObj = ['type' => 'object', 'properties' => new stdClass()];
+
+    return [
+        [
+            'name' => 'get_workspace_overview',
+            'description' => 'Get a complete snapshot of the user\'s DOTO workspace: today\'s, overdue, and tomorrow\'s tasks, active projects with next actions & part counts, active short/long-shot goals with metric progress, pinned/recent ideas, active reading books, and current learning roadmap.',
+            'inputSchema' => $emptyObj,
+        ],
+        [
+            'name' => 'search_workspace',
+            'description' => 'Search across tasks, projects, hardware parts, goals, ideas, readings, and learning items by keyword.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'query' => ['type' => 'string', 'description' => 'Search keyword or phrase'],
+                ],
+                'required' => ['query'],
+            ],
+        ],
+        [
+            'name' => 'list_tasks',
+            'description' => 'List daily tasks/todos filtered by time window or project.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'filter' => ['type' => 'string', 'enum' => ['today', 'tomorrow', 'overdue', 'upcoming', 'all'], 'description' => 'Preset filter (default: today)'],
+                    'date' => ['type' => 'string', 'description' => 'Specific YYYY-MM-DD date (overrides filter)'],
+                    'project_id' => ['type' => 'string', 'description' => 'Optional project ID filter'],
+                    'include_completed' => ['type' => 'boolean', 'description' => 'Include completed tasks (default: true)'],
+                ],
+            ],
+        ],
+        [
+            'name' => 'create_task',
+            'description' => 'Create a new task/todo for today or any target date, optionally linked to a project.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'title' => ['type' => 'string', 'description' => 'Actionable task title'],
+                    'target_date' => ['type' => 'string', 'description' => 'YYYY-MM-DD (defaults to today)'],
+                    'priority' => ['type' => 'string', 'enum' => ['low', 'medium', 'high'], 'description' => 'Priority (default: medium)'],
+                    'project_id' => ['type' => 'string', 'description' => 'Optional linked project ID'],
+                    'notes' => ['type' => 'string', 'description' => 'Optional notes'],
+                ],
+                'required' => ['title'],
+            ],
+        ],
+        [
+            'name' => 'update_task',
+            'description' => 'Edit an existing task (mark completed/uncompleted, rename, reschedule date, change priority, notes, or linked project).',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string', 'description' => 'Task ID'],
+                    'title' => ['type' => 'string'],
+                    'completed' => ['type' => 'boolean'],
+                    'target_date' => ['type' => 'string', 'description' => 'YYYY-MM-DD'],
+                    'priority' => ['type' => 'string', 'enum' => ['low', 'medium', 'high']],
+                    'project_id' => ['type' => 'string'],
+                    'notes' => ['type' => 'string'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'delete_task',
+            'description' => 'Delete a task by ID.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string', 'description' => 'Task ID'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'list_projects',
+            'description' => 'List software, hardware, or research projects with milestone/part counts and next actions.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'status' => ['type' => 'string', 'enum' => ['all', 'in_progress', 'paused', 'completed', 'idea'], 'description' => 'Filter by status (default: all)'],
+                    'project_type' => ['type' => 'string', 'enum' => ['all', 'software', 'hardware', 'research', 'other'], 'description' => 'Filter by project type (default: all)'],
+                ],
+            ],
+        ],
+        [
+            'name' => 'get_project',
+            'description' => 'Get full project details: continuity notes, immediate next action, milestones with tasks, hardware collecting parts (BOM), and work session history.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string', 'description' => 'Project ID'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'create_project',
+            'description' => 'Create a new software, hardware, or research project.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'name' => ['type' => 'string', 'description' => 'Project name'],
+                    'project_type' => ['type' => 'string', 'enum' => ['software', 'hardware', 'research', 'other'], 'description' => 'Project type (default: software)'],
+                    'status' => ['type' => 'string', 'enum' => ['in_progress', 'idea', 'paused', 'completed'], 'description' => 'Status (default: in_progress)'],
+                    'priority' => ['type' => 'string', 'enum' => ['low', 'medium', 'high']],
+                    'category' => ['type' => 'string'],
+                    'description' => ['type' => 'string'],
+                    'resume_next_action' => ['type' => 'string'],
+                    'continuity_notes' => ['type' => 'string'],
+                ],
+                'required' => ['name'],
+            ],
+        ],
+        [
+            'name' => 'update_project',
+            'description' => 'Update a project\'s name, type, status, priority, description, immediate next action, or continuity notes.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string', 'description' => 'Project ID'],
+                    'name' => ['type' => 'string'],
+                    'project_type' => ['type' => 'string', 'enum' => ['software', 'hardware', 'research', 'other']],
+                    'status' => ['type' => 'string', 'enum' => ['in_progress', 'idea', 'paused', 'completed']],
+                    'priority' => ['type' => 'string', 'enum' => ['low', 'medium', 'high']],
+                    'category' => ['type' => 'string'],
+                    'description' => ['type' => 'string'],
+                    'resume_next_action' => ['type' => 'string'],
+                    'continuity_notes' => ['type' => 'string'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'log_project_session',
+            'description' => 'Log a work session on a project and update its next action pointer and last worked timestamp.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'project_id' => ['type' => 'string'],
+                    'summary' => ['type' => 'string', 'description' => 'What was accomplished'],
+                    'next_action' => ['type' => 'string', 'description' => 'Immediate next action for next session'],
+                    'next_session_notes' => ['type' => 'string'],
+                    'duration_minutes' => ['type' => 'integer'],
+                ],
+                'required' => ['project_id', 'summary'],
+            ],
+        ],
+        [
+            'name' => 'add_project_part',
+            'description' => 'Add a hardware component/part to a project\'s Collecting Parts (BOM) list.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'project_id' => ['type' => 'string'],
+                    'name' => ['type' => 'string', 'description' => 'Part name (e.g. ESP32-S3, BME280, LiPo 3.7V)'],
+                    'quantity' => ['type' => 'integer', 'description' => 'Quantity needed (default: 1)'],
+                    'status' => ['type' => 'string', 'enum' => ['needed', 'ordered', 'collected'], 'description' => 'Procurement status (default: needed)'],
+                    'price' => ['type' => 'string', 'description' => 'Estimated cost or price label'],
+                    'url' => ['type' => 'string', 'description' => 'Purchase or datasheet URL'],
+                    'notes' => ['type' => 'string'],
+                ],
+                'required' => ['project_id', 'name'],
+            ],
+        ],
+        [
+            'name' => 'update_project_part',
+            'description' => 'Update a hardware project part\'s status (needed, ordered, collected), quantity, price, url, or notes.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string', 'description' => 'Part ID'],
+                    'name' => ['type' => 'string'],
+                    'quantity' => ['type' => 'integer'],
+                    'status' => ['type' => 'string', 'enum' => ['needed', 'ordered', 'collected']],
+                    'price' => ['type' => 'string'],
+                    'url' => ['type' => 'string'],
+                    'notes' => ['type' => 'string'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'add_milestone',
+            'description' => 'Create a milestone inside a project, optionally with initial task titles.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'project_id' => ['type' => 'string'],
+                    'title' => ['type' => 'string'],
+                    'description' => ['type' => 'string'],
+                    'target_date' => ['type' => 'string', 'description' => 'YYYY-MM-DD'],
+                ],
+                'required' => ['project_id', 'title'],
+            ],
+        ],
+        [
+            'name' => 'list_goals',
+            'description' => 'List short-shot and long-shot goals with measurable metric values (e.g. weight gain kg), steps/parts checklists, and linked project.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'horizon' => ['type' => 'string', 'enum' => ['all', 'short', 'long'], 'description' => 'Filter short-shot or long-shot (default: all)'],
+                    'status' => ['type' => 'string', 'enum' => ['all', 'active', 'achieved', 'paused'], 'description' => 'Filter status (default: active)'],
+                ],
+            ],
+        ],
+        [
+            'name' => 'create_goal',
+            'description' => 'Create a short-shot or long-shot goal with optional measurable start/current/target metric (e.g. weight gain from 58 to 68 kg) and linked project.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'title' => ['type' => 'string'],
+                    'horizon' => ['type' => 'string', 'enum' => ['short', 'long'], 'description' => 'short or long (default: short)'],
+                    'category' => ['type' => 'string', 'enum' => ['health', 'hardware', 'career', 'finance', 'learning', 'personal', 'general']],
+                    'start_value' => ['type' => 'number'],
+                    'current_value' => ['type' => 'number'],
+                    'target_value' => ['type' => 'number'],
+                    'unit' => ['type' => 'string', 'description' => 'e.g. kg, lbs, %, $, km'],
+                    'target_date' => ['type' => 'string', 'description' => 'YYYY-MM-DD'],
+                    'description' => ['type' => 'string'],
+                    'project_id' => ['type' => 'string'],
+                ],
+                'required' => ['title'],
+            ],
+        ],
+        [
+            'name' => 'update_goal',
+            'description' => 'Update a goal (log new current_value like weight kg, edit title/target/horizon/status/description). Automatically marks achieved when target is reached.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string', 'description' => 'Goal ID'],
+                    'title' => ['type' => 'string'],
+                    'horizon' => ['type' => 'string', 'enum' => ['short', 'long']],
+                    'status' => ['type' => 'string', 'enum' => ['active', 'achieved', 'paused']],
+                    'current_value' => ['type' => 'number'],
+                    'target_value' => ['type' => 'number'],
+                    'unit' => ['type' => 'string'],
+                    'target_date' => ['type' => 'string'],
+                    'description' => ['type' => 'string'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'add_goal_item',
+            'description' => 'Add a checklist step or required part inside a goal.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'goal_id' => ['type' => 'string'],
+                    'title' => ['type' => 'string'],
+                    'item_type' => ['type' => 'string', 'enum' => ['step', 'part'], 'description' => 'step or part (default: step)'],
+                    'quantity' => ['type' => 'integer'],
+                ],
+                'required' => ['goal_id', 'title'],
+            ],
+        ],
+        [
+            'name' => 'toggle_goal_item',
+            'description' => 'Mark a goal checklist step/part as completed or incomplete.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string', 'description' => 'Goal item ID'],
+                    'completed' => ['type' => 'boolean'],
+                ],
+                'required' => ['id', 'completed'],
+            ],
+        ],
+        [
+            'name' => 'list_ideas',
+            'description' => 'List captured ideas from the Ideas Scratchpad.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'category' => ['type' => 'string', 'enum' => ['all', 'app', 'hardware', 'content', 'business', 'life', 'general']],
+                    'stage' => ['type' => 'string', 'enum' => ['all', 'spark', 'exploring', 'ready']],
+                ],
+            ],
+        ],
+        [
+            'name' => 'create_idea',
+            'description' => 'Capture a new idea in the Ideas Scratchpad.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'title' => ['type' => 'string'],
+                    'content' => ['type' => 'string', 'description' => 'Freeform notes or details'],
+                    'category' => ['type' => 'string', 'enum' => ['app', 'hardware', 'content', 'business', 'life', 'general']],
+                    'stage' => ['type' => 'string', 'enum' => ['spark', 'exploring', 'ready']],
+                    'is_pinned' => ['type' => 'boolean'],
+                ],
+                'required' => ['title'],
+            ],
+        ],
+        [
+            'name' => 'update_idea',
+            'description' => 'Edit an existing idea (title, content, category, stage, or pinned state).',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string', 'description' => 'Idea ID'],
+                    'title' => ['type' => 'string'],
+                    'content' => ['type' => 'string'],
+                    'category' => ['type' => 'string', 'enum' => ['app', 'hardware', 'content', 'business', 'life', 'general']],
+                    'stage' => ['type' => 'string', 'enum' => ['spark', 'exploring', 'ready']],
+                    'is_pinned' => ['type' => 'boolean'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'promote_idea',
+            'description' => 'Promote an idea into a Task for today, a Short-Shot Goal, or a Project.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string', 'description' => 'Idea ID'],
+                    'target' => ['type' => 'string', 'enum' => ['todo', 'goal', 'project'], 'description' => 'Destination entity type'],
+                ],
+                'required' => ['id', 'target'],
+            ],
+        ],
+        [
+            'name' => 'list_readings',
+            'description' => 'List books and reading items with page progress and goals.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'status' => ['type' => 'string', 'enum' => ['all', 'reading', 'to_read', 'completed'], 'description' => 'Filter status (default: all)'],
+                ],
+            ],
+        ],
+        [
+            'name' => 'add_reading',
+            'description' => 'Add a new book or article to the Readings library.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'title' => ['type' => 'string'],
+                    'author' => ['type' => 'string'],
+                    'format' => ['type' => 'string', 'enum' => ['book', 'ebook', 'article', 'paper']],
+                    'status' => ['type' => 'string', 'enum' => ['reading', 'to_read', 'completed']],
+                    'total_pages' => ['type' => 'integer'],
+                    'current_page' => ['type' => 'integer'],
+                    'next_reading_goal' => ['type' => 'string'],
+                ],
+                'required' => ['title'],
+            ],
+        ],
+        [
+            'name' => 'update_reading',
+            'description' => 'Update reading progress (current_page, total_pages, status, next_reading_goal).',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string', 'description' => 'Reading item ID'],
+                    'current_page' => ['type' => 'integer'],
+                    'total_pages' => ['type' => 'integer'],
+                    'status' => ['type' => 'string', 'enum' => ['reading', 'to_read', 'completed']],
+                    'next_reading_goal' => ['type' => 'string'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'list_learning',
+            'description' => 'List learning roadmaps along with their topics and resources.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'status' => ['type' => 'string', 'enum' => ['all', 'in_progress', 'completed', 'paused']],
+                ],
+            ],
+        ],
+        [
+            'name' => 'update_learning_resource',
+            'description' => 'Update a learning resource\'s completion status or video timestamp (seconds).',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string', 'description' => 'Learning resource ID'],
+                    'completed' => ['type' => 'boolean'],
+                    'last_timestamp_seconds' => ['type' => 'integer'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+    ];
+}
+
+function executeMcpTool(PDO $db, array $user, string $name, array $args): array
+{
+    $userId = (string)$user['id'];
+    $today = getTodayDate();
+    $tomorrow = getTomorrowDate();
+    $now = date('Y-m-d H:i:s');
+
+    switch ($name) {
+        case 'get_workspace_overview': {
+            $todayTodos = $db->prepare('SELECT id, title, priority, completed, project_id, target_date FROM todos WHERE user_id = ? AND target_date = ? ORDER BY completed ASC, created_at ASC');
+            $todayTodos->execute([$userId, $today]);
+
+            $overdueTodos = $db->prepare('SELECT id, title, priority, target_date FROM todos WHERE user_id = ? AND target_date < ? AND completed = 0 ORDER BY target_date ASC');
+            $overdueTodos->execute([$userId, $today]);
+
+            $tomorrowTodos = $db->prepare('SELECT id, title, priority, completed, project_id FROM todos WHERE user_id = ? AND target_date = ? ORDER BY created_at ASC');
+            $tomorrowTodos->execute([$userId, $tomorrow]);
+
+            $projects = $db->prepare('
+                SELECT p.id, p.name, p.project_type, p.status, p.priority, p.resume_next_action, p.last_worked_on,
+                       (SELECT COUNT(*) FROM project_parts pp WHERE pp.project_id = p.id) as total_parts,
+                       (SELECT COUNT(*) FROM project_parts pp WHERE pp.project_id = p.id AND pp.status = "collected") as collected_parts
+                FROM projects p
+                WHERE p.user_id = ? AND p.status = "in_progress"
+                ORDER BY COALESCE(p.last_worked_on, p.updated_at) DESC LIMIT 10
+            ');
+            $projects->execute([$userId]);
+
+            $goals = $db->prepare('SELECT id, title, horizon, category, status, start_value, current_value, target_value, unit, target_date FROM goals WHERE user_id = ? AND status = "active" ORDER BY updated_at DESC LIMIT 15');
+            $goals->execute([$userId]);
+
+            $ideas = $db->prepare('SELECT id, title, category, stage, is_pinned, content FROM ideas WHERE user_id = ? ORDER BY is_pinned DESC, updated_at DESC LIMIT 10');
+            $ideas->execute([$userId]);
+
+            $readings = $db->prepare('SELECT id, title, author, status, current_page, total_pages, next_reading_goal FROM reading_items WHERE user_id = ? AND status = "reading" ORDER BY updated_at DESC LIMIT 5');
+            $readings->execute([$userId]);
+
+            $learning = $db->prepare('SELECT id, title, category, status FROM learning_items WHERE user_id = ? AND status = "in_progress" ORDER BY updated_at DESC LIMIT 5');
+            $learning->execute([$userId]);
+
+            return [
+                'user' => ['name' => $user['name'], 'email' => $user['email']],
+                'dates' => ['today' => $today, 'tomorrow' => $tomorrow],
+                'today_tasks' => $todayTodos->fetchAll(),
+                'overdue_tasks' => $overdueTodos->fetchAll(),
+                'tomorrow_tasks' => $tomorrowTodos->fetchAll(),
+                'active_projects' => $projects->fetchAll(),
+                'active_goals' => $goals->fetchAll(),
+                'recent_ideas' => $ideas->fetchAll(),
+                'active_readings' => $readings->fetchAll(),
+                'active_learning' => $learning->fetchAll(),
+            ];
+        }
+
+        case 'search_workspace': {
+            $q = trim((string)($args['query'] ?? ''));
+            if ($q === '') {
+                throw new InvalidArgumentException('query is required.');
+            }
+            $like = '%' . $q . '%';
+
+            $tasks = $db->prepare('SELECT id, title, target_date, completed, priority FROM todos WHERE user_id = ? AND (title LIKE ? OR notes LIKE ?) ORDER BY target_date DESC LIMIT 15');
+            $tasks->execute([$userId, $like, $like]);
+
+            $projects = $db->prepare('SELECT id, name, project_type, status, resume_next_action FROM projects WHERE user_id = ? AND (name LIKE ? OR description LIKE ? OR continuity_notes LIKE ?) LIMIT 15');
+            $projects->execute([$userId, $like, $like, $like]);
+
+            $parts = $db->prepare('SELECT pp.id, pp.project_id, pp.name, pp.quantity, pp.status, pp.price FROM project_parts pp INNER JOIN projects p ON pp.project_id = p.id WHERE p.user_id = ? AND (pp.name LIKE ? OR pp.notes LIKE ?) LIMIT 20');
+            $parts->execute([$userId, $like, $like]);
+
+            $goals = $db->prepare('SELECT id, title, horizon, category, status, current_value, target_value, unit FROM goals WHERE user_id = ? AND (title LIKE ? OR description LIKE ?) LIMIT 15');
+            $goals->execute([$userId, $like, $like]);
+
+            $ideas = $db->prepare('SELECT id, title, category, stage, is_pinned, content FROM ideas WHERE user_id = ? AND (title LIKE ? OR content LIKE ?) LIMIT 15');
+            $ideas->execute([$userId, $like, $like]);
+
+            $readings = $db->prepare('SELECT id, title, author, status, current_page, total_pages FROM reading_items WHERE user_id = ? AND (title LIKE ? OR author LIKE ?) LIMIT 15');
+            $readings->execute([$userId, $like, $like]);
+
+            return [
+                'query' => $q,
+                'tasks' => $tasks->fetchAll(),
+                'projects' => $projects->fetchAll(),
+                'project_parts' => $parts->fetchAll(),
+                'goals' => $goals->fetchAll(),
+                'ideas' => $ideas->fetchAll(),
+                'readings' => $readings->fetchAll(),
+            ];
+        }
+
+        case 'list_tasks': {
+            $filter = (string)($args['filter'] ?? 'today');
+            $date = trim((string)($args['date'] ?? ''));
+            $projectId = trim((string)($args['project_id'] ?? ''));
+            $includeCompleted = !array_key_exists('include_completed', $args) || (bool)$args['include_completed'];
+
+            $sql = 'SELECT t.*, p.name as project_name FROM todos t LEFT JOIN projects p ON t.project_id = p.id WHERE t.user_id = ?';
+            $params = [$userId];
+
+            if ($date !== '') {
+                $sql .= ' AND t.target_date = ?';
+                $params[] = $date;
+            } elseif ($filter === 'today') {
+                $sql .= ' AND t.target_date = ?';
+                $params[] = $today;
+            } elseif ($filter === 'tomorrow') {
+                $sql .= ' AND t.target_date = ?';
+                $params[] = $tomorrow;
+            } elseif ($filter === 'overdue') {
+                $sql .= ' AND t.target_date < ? AND t.completed = 0';
+                $params[] = $today;
+            } elseif ($filter === 'upcoming') {
+                $sql .= ' AND t.target_date >= ?';
+                $params[] = $today;
+            }
+
+            if ($projectId !== '') {
+                $sql .= ' AND t.project_id = ?';
+                $params[] = $projectId;
+            }
+            if (!$includeCompleted) {
+                $sql .= ' AND t.completed = 0';
+            }
+            $sql .= ' ORDER BY t.completed ASC, t.target_date ASC, CASE WHEN t.priority = "high" THEN 0 ELSE 1 END, t.created_at ASC LIMIT 100';
+
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            return ['tasks' => $stmt->fetchAll()];
+        }
+
+        case 'create_task': {
+            $title = trim((string)($args['title'] ?? ''));
+            if ($title === '') throw new InvalidArgumentException('title is required.');
+            $targetDate = !empty($args['target_date']) ? (string)$args['target_date'] : $today;
+            $priority = in_array($args['priority'] ?? '', ['low', 'medium', 'high'], true) ? (string)$args['priority'] : 'medium';
+            $projectId = !empty($args['project_id']) ? (string)$args['project_id'] : null;
+            $notes = !empty($args['notes']) ? trim((string)$args['notes']) : null;
+
+            if ($projectId !== null) {
+                $chk = $db->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ?');
+                $chk->execute([$projectId, $userId]);
+                if (!$chk->fetch()) throw new InvalidArgumentException('Invalid project_id.');
+            }
+
+            $id = Database::uuid();
+            $db->prepare('INSERT INTO todos (id, user_id, title, target_date, priority, project_id, notes, completed) VALUES (?, ?, ?, ?, ?, ?, ?, 0)')
+               ->execute([$id, $userId, $title, $targetDate, $priority, $projectId, $notes]);
+
+            $row = $db->prepare('SELECT * FROM todos WHERE id = ?');
+            $row->execute([$id]);
+            return ['created' => $row->fetch()];
+        }
+
+        case 'update_task': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('SELECT * FROM todos WHERE id = ? AND user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $existing = $stmt->fetch();
+            if (!$existing) throw new InvalidArgumentException('Task not found.');
+
+            $title = array_key_exists('title', $args) ? trim((string)$args['title']) : $existing['title'];
+            if ($title === '') throw new InvalidArgumentException('title cannot be empty.');
+            $completed = array_key_exists('completed', $args) ? (!empty($args['completed']) ? 1 : 0) : (int)$existing['completed'];
+            $completedAt = $completed ? ($existing['completed_at'] ?: $now) : null;
+            $targetDate = !empty($args['target_date']) ? (string)$args['target_date'] : $existing['target_date'];
+            $priority = in_array($args['priority'] ?? '', ['low', 'medium', 'high'], true) ? (string)$args['priority'] : $existing['priority'];
+            $projectId = array_key_exists('project_id', $args) ? (!empty($args['project_id']) ? (string)$args['project_id'] : null) : $existing['project_id'];
+            $notes = array_key_exists('notes', $args) ? (trim((string)$args['notes']) ?: null) : $existing['notes'];
+
+            $db->prepare('UPDATE todos SET title = ?, completed = ?, completed_at = ?, target_date = ?, priority = ?, project_id = ?, notes = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$title, $completed, $completedAt, $targetDate, $priority, $projectId, $notes, $now, $id, $userId]);
+
+            $stmt->execute([$id, $userId]);
+            return ['updated' => $stmt->fetch()];
+        }
+
+        case 'delete_task': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('DELETE FROM todos WHERE id = ? AND user_id = ?');
+            $stmt->execute([$id, $userId]);
+            return ['deleted' => $stmt->rowCount() > 0, 'id' => $id];
+        }
+
+        case 'list_projects': {
+            $status = (string)($args['status'] ?? 'all');
+            $pType = (string)($args['project_type'] ?? 'all');
+
+            $sql = '
+                SELECT p.*,
+                       (SELECT COUNT(*) FROM project_parts pp WHERE pp.project_id = p.id) as total_parts,
+                       (SELECT COUNT(*) FROM project_parts pp WHERE pp.project_id = p.id AND pp.status = "collected") as collected_parts,
+                       (SELECT COUNT(*) FROM milestones m WHERE m.project_id = p.id) as total_milestones
+                FROM projects p WHERE p.user_id = ?
+            ';
+            $params = [$userId];
+            if ($status !== 'all') {
+                $sql .= ' AND p.status = ?';
+                $params[] = $status;
+            }
+            if ($pType !== 'all') {
+                $sql .= ' AND p.project_type = ?';
+                $params[] = $pType;
+            }
+            $sql .= ' ORDER BY COALESCE(p.last_worked_on, p.updated_at) DESC LIMIT 100';
+
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            return ['projects' => $stmt->fetchAll()];
+        }
+
+        case 'get_project': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('SELECT * FROM projects WHERE id = ? AND user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $project = $stmt->fetch();
+            if (!$project) throw new InvalidArgumentException('Project not found.');
+
+            $mStmt = $db->prepare('SELECT * FROM milestones WHERE project_id = ? ORDER BY created_at ASC');
+            $mStmt->execute([$id]);
+            $milestones = $mStmt->fetchAll();
+            foreach ($milestones as &$m) {
+                $tStmt = $db->prepare('SELECT * FROM tasks WHERE milestone_id = ? ORDER BY created_at ASC');
+                $tStmt->execute([$m['id']]);
+                $m['tasks'] = $tStmt->fetchAll();
+            }
+            unset($m);
+
+            $pStmt = $db->prepare('SELECT * FROM project_parts WHERE project_id = ? ORDER BY created_at ASC');
+            $pStmt->execute([$id]);
+
+            $sStmt = $db->prepare('SELECT * FROM project_sessions WHERE project_id = ? ORDER BY created_at DESC LIMIT 15');
+            $sStmt->execute([$id]);
+
+            return [
+                'project' => $project,
+                'milestones' => $milestones,
+                'parts' => $pStmt->fetchAll(),
+                'recent_sessions' => $sStmt->fetchAll(),
+            ];
+        }
+
+        case 'create_project': {
+            $pName = trim((string)($args['name'] ?? ''));
+            if ($pName === '') throw new InvalidArgumentException('name is required.');
+            $pType = in_array($args['project_type'] ?? '', ['software', 'hardware', 'research', 'other'], true) ? (string)$args['project_type'] : 'software';
+            $status = in_array($args['status'] ?? '', ['in_progress', 'idea', 'paused', 'completed'], true) ? (string)$args['status'] : 'in_progress';
+            $priority = in_array($args['priority'] ?? '', ['low', 'medium', 'high'], true) ? (string)$args['priority'] : 'medium';
+            $category = !empty($args['category']) ? trim((string)$args['category']) : null;
+            $desc = !empty($args['description']) ? trim((string)$args['description']) : null;
+            $nextAction = !empty($args['resume_next_action']) ? trim((string)$args['resume_next_action']) : null;
+            $notes = !empty($args['continuity_notes']) ? trim((string)$args['continuity_notes']) : null;
+
+            $id = Database::uuid();
+            $db->prepare('INSERT INTO projects (id, user_id, name, project_type, status, priority, category, description, resume_next_action, continuity_notes, last_worked_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$id, $userId, $pName, $pType, $status, $priority, $category, $desc, $nextAction, $notes, $now]);
+
+            $stmt = $db->prepare('SELECT * FROM projects WHERE id = ?');
+            $stmt->execute([$id]);
+            return ['created' => $stmt->fetch()];
+        }
+
+        case 'update_project': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('SELECT * FROM projects WHERE id = ? AND user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $existing = $stmt->fetch();
+            if (!$existing) throw new InvalidArgumentException('Project not found.');
+
+            $pName = array_key_exists('name', $args) ? trim((string)$args['name']) : $existing['name'];
+            if ($pName === '') throw new InvalidArgumentException('name cannot be empty.');
+            $pType = in_array($args['project_type'] ?? '', ['software', 'hardware', 'research', 'other'], true) ? (string)$args['project_type'] : ($existing['project_type'] ?? 'software');
+            $status = in_array($args['status'] ?? '', ['in_progress', 'idea', 'paused', 'completed'], true) ? (string)$args['status'] : $existing['status'];
+            $priority = in_array($args['priority'] ?? '', ['low', 'medium', 'high'], true) ? (string)$args['priority'] : $existing['priority'];
+            $category = array_key_exists('category', $args) ? (trim((string)$args['category']) ?: null) : $existing['category'];
+            $desc = array_key_exists('description', $args) ? (trim((string)$args['description']) ?: null) : $existing['description'];
+            $nextAction = array_key_exists('resume_next_action', $args) ? (trim((string)$args['resume_next_action']) ?: null) : $existing['resume_next_action'];
+            $notes = array_key_exists('continuity_notes', $args) ? (trim((string)$args['continuity_notes']) ?: null) : $existing['continuity_notes'];
+
+            $db->prepare('UPDATE projects SET name = ?, project_type = ?, status = ?, priority = ?, category = ?, description = ?, resume_next_action = ?, continuity_notes = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$pName, $pType, $status, $priority, $category, $desc, $nextAction, $notes, $now, $id, $userId]);
+
+            $stmt->execute([$id, $userId]);
+            return ['updated' => $stmt->fetch()];
+        }
+
+        case 'log_project_session': {
+            $projectId = trim((string)($args['project_id'] ?? ''));
+            $summary = trim((string)($args['summary'] ?? ''));
+            if ($projectId === '' || $summary === '') throw new InvalidArgumentException('project_id and summary are required.');
+
+            $chk = $db->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ?');
+            $chk->execute([$projectId, $userId]);
+            if (!$chk->fetch()) throw new InvalidArgumentException('Project not found.');
+
+            $nextAction = !empty($args['next_action']) ? trim((string)$args['next_action']) : null;
+            $nextNotes = !empty($args['next_session_notes']) ? trim((string)$args['next_session_notes']) : null;
+            $duration = isset($args['duration_minutes']) ? (int)$args['duration_minutes'] : null;
+
+            $sid = Database::uuid();
+            $db->prepare('INSERT INTO project_sessions (id, project_id, user_id, summary, next_action, next_session_notes, duration_minutes) VALUES (?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$sid, $projectId, $userId, $summary, $nextAction, $nextNotes, $duration]);
+
+            $db->prepare('UPDATE projects SET last_worked_on = ?, resume_next_action = COALESCE(?, resume_next_action), updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$now, $nextAction, $now, $projectId, $userId]);
+
+            return ['logged_session_id' => $sid, 'project_id' => $projectId];
+        }
+
+        case 'add_project_part': {
+            $projectId = trim((string)($args['project_id'] ?? ''));
+            $partName = trim((string)($args['name'] ?? ''));
+            if ($projectId === '' || $partName === '') throw new InvalidArgumentException('project_id and name are required.');
+
+            $chk = $db->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ?');
+            $chk->execute([$projectId, $userId]);
+            if (!$chk->fetch()) throw new InvalidArgumentException('Project not found.');
+
+            $qty = max(1, (int)($args['quantity'] ?? 1));
+            $status = in_array($args['status'] ?? '', ['needed', 'ordered', 'collected'], true) ? (string)$args['status'] : 'needed';
+            $price = !empty($args['price']) ? trim((string)$args['price']) : null;
+            $url = !empty($args['url']) ? trim((string)$args['url']) : null;
+            $notes = !empty($args['notes']) ? trim((string)$args['notes']) : null;
+
+            $partId = Database::uuid();
+            $db->prepare('INSERT INTO project_parts (id, project_id, name, quantity, status, price, url, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$partId, $projectId, $partName, $qty, $status, $price, $url, $notes]);
+
+            $stmt = $db->prepare('SELECT * FROM project_parts WHERE id = ?');
+            $stmt->execute([$partId]);
+            return ['created' => $stmt->fetch()];
+        }
+
+        case 'update_project_part': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('SELECT pp.* FROM project_parts pp INNER JOIN projects p ON pp.project_id = p.id WHERE pp.id = ? AND p.user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $existing = $stmt->fetch();
+            if (!$existing) throw new InvalidArgumentException('Project part not found.');
+
+            $partName = array_key_exists('name', $args) ? trim((string)$args['name']) : $existing['name'];
+            if ($partName === '') throw new InvalidArgumentException('name cannot be empty.');
+            $qty = array_key_exists('quantity', $args) ? max(1, (int)$args['quantity']) : (int)$existing['quantity'];
+            $status = in_array($args['status'] ?? '', ['needed', 'ordered', 'collected'], true) ? (string)$args['status'] : $existing['status'];
+            $price = array_key_exists('price', $args) ? (trim((string)$args['price']) ?: null) : $existing['price'];
+            $url = array_key_exists('url', $args) ? (trim((string)$args['url']) ?: null) : $existing['url'];
+            $notes = array_key_exists('notes', $args) ? (trim((string)$args['notes']) ?: null) : $existing['notes'];
+
+            $db->prepare('UPDATE project_parts SET name = ?, quantity = ?, status = ?, price = ?, url = ?, notes = ? WHERE id = ?')
+               ->execute([$partName, $qty, $status, $price, $url, $notes, $id]);
+
+            $stmt->execute([$id, $userId]);
+            return ['updated' => $stmt->fetch()];
+        }
+
+        case 'add_milestone': {
+            $projectId = trim((string)($args['project_id'] ?? ''));
+            $title = trim((string)($args['title'] ?? ''));
+            if ($projectId === '' || $title === '') throw new InvalidArgumentException('project_id and title are required.');
+            $chk = $db->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ?');
+            $chk->execute([$projectId, $userId]);
+            if (!$chk->fetch()) throw new InvalidArgumentException('Project not found.');
+
+            $mid = Database::uuid();
+            $desc = !empty($args['description']) ? trim((string)$args['description']) : null;
+            $tDate = !empty($args['target_date']) ? (string)$args['target_date'] : null;
+
+            $isSqlite = strtolower((string)$db->getAttribute(PDO::ATTR_DRIVER_NAME)) === 'sqlite';
+            $sql = $isSqlite
+                ? 'INSERT INTO milestones (id, project_id, title, description, target_date, status, sort_order) VALUES (?, ?, ?, ?, ?, "pending", 0)'
+                : 'INSERT INTO milestones (id, project_id, title, description, target_date, status, order_index) VALUES (?, ?, ?, ?, ?, "pending", 0)';
+            $db->prepare($sql)->execute([$mid, $projectId, $title, $desc, $tDate]);
+
+            $stmt = $db->prepare('SELECT * FROM milestones WHERE id = ?');
+            $stmt->execute([$mid]);
+            return ['created' => $stmt->fetch()];
+        }
+
+        case 'list_goals': {
+            $horizon = (string)($args['horizon'] ?? 'all');
+            $status = (string)($args['status'] ?? 'active');
+
+            $sql = 'SELECT g.*, p.name as project_name FROM goals g LEFT JOIN projects p ON g.project_id = p.id WHERE g.user_id = ?';
+            $params = [$userId];
+            if ($horizon === 'short' || $horizon === 'long') {
+                $sql .= ' AND g.horizon = ?';
+                $params[] = $horizon;
+            }
+            if ($status !== 'all') {
+                $sql .= ' AND g.status = ?';
+                $params[] = $status;
+            }
+            $sql .= ' ORDER BY CASE WHEN g.horizon = "short" THEN 0 ELSE 1 END, g.updated_at DESC';
+
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            $goals = $stmt->fetchAll();
+            foreach ($goals as &$g) {
+                $iStmt = $db->prepare('SELECT * FROM goal_items WHERE goal_id = ? ORDER BY completed ASC, created_at ASC');
+                $iStmt->execute([$g['id']]);
+                $g['items'] = $iStmt->fetchAll();
+            }
+            unset($g);
+
+            return ['goals' => $goals];
+        }
+
+        case 'create_goal': {
+            $title = trim((string)($args['title'] ?? ''));
+            if ($title === '') throw new InvalidArgumentException('title is required.');
+            $horizon = ($args['horizon'] ?? 'short') === 'long' ? 'long' : 'short';
+            $category = in_array($args['category'] ?? '', ['health', 'hardware', 'career', 'finance', 'learning', 'personal', 'general'], true) ? (string)$args['category'] : 'general';
+            $startVal = isset($args['start_value']) ? (float)$args['start_value'] : null;
+            $currVal = isset($args['current_value']) ? (float)$args['current_value'] : $startVal;
+            $targetVal = isset($args['target_value']) ? (float)$args['target_value'] : null;
+            $unit = !empty($args['unit']) ? trim((string)$args['unit']) : null;
+            $tDate = !empty($args['target_date']) ? (string)$args['target_date'] : null;
+            $desc = !empty($args['description']) ? trim((string)$args['description']) : null;
+            $projectId = !empty($args['project_id']) ? (string)$args['project_id'] : null;
+
+            $id = Database::uuid();
+            $db->prepare('INSERT INTO goals (id, user_id, project_id, title, description, horizon, category, status, start_value, current_value, target_value, unit, target_date) VALUES (?, ?, ?, ?, ?, ?, ?, "active", ?, ?, ?, ?, ?)')
+               ->execute([$id, $userId, $projectId, $title, $desc, $horizon, $category, $startVal, $currVal, $targetVal, $unit, $tDate]);
+
+            $stmt = $db->prepare('SELECT * FROM goals WHERE id = ?');
+            $stmt->execute([$id]);
+            return ['created' => $stmt->fetch()];
+        }
+
+        case 'update_goal': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('SELECT * FROM goals WHERE id = ? AND user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $existing = $stmt->fetch();
+            if (!$existing) throw new InvalidArgumentException('Goal not found.');
+
+            $title = array_key_exists('title', $args) ? trim((string)$args['title']) : $existing['title'];
+            if ($title === '') throw new InvalidArgumentException('title cannot be empty.');
+            $horizon = array_key_exists('horizon', $args) ? (($args['horizon'] === 'long') ? 'long' : 'short') : $existing['horizon'];
+            $currVal = array_key_exists('current_value', $args) ? ($args['current_value'] !== null ? (float)$args['current_value'] : null) : $existing['current_value'];
+            $targetVal = array_key_exists('target_value', $args) ? ($args['target_value'] !== null ? (float)$args['target_value'] : null) : $existing['target_value'];
+            $unit = array_key_exists('unit', $args) ? (trim((string)$args['unit']) ?: null) : $existing['unit'];
+            $tDate = array_key_exists('target_date', $args) ? ((string)$args['target_date'] ?: null) : $existing['target_date'];
+            $desc = array_key_exists('description', $args) ? (trim((string)$args['description']) ?: null) : $existing['description'];
+            $status = in_array($args['status'] ?? '', ['active', 'achieved', 'paused'], true) ? (string)$args['status'] : $existing['status'];
+
+            if (!array_key_exists('status', $args) && $targetVal !== null && $currVal !== null) {
+                $start = $existing['start_value'] !== null ? (float)$existing['start_value'] : 0.0;
+                if (($targetVal >= $start && $currVal >= $targetVal) || ($targetVal < $start && $currVal <= $targetVal)) {
+                    $status = 'achieved';
+                }
+            }
+
+            $db->prepare('UPDATE goals SET title = ?, horizon = ?, status = ?, current_value = ?, target_value = ?, unit = ?, target_date = ?, description = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$title, $horizon, $status, $currVal, $targetVal, $unit, $tDate, $desc, $now, $id, $userId]);
+
+            $stmt->execute([$id, $userId]);
+            return ['updated' => $stmt->fetch()];
+        }
+
+        case 'add_goal_item': {
+            $goalId = trim((string)($args['goal_id'] ?? ''));
+            $title = trim((string)($args['title'] ?? ''));
+            if ($goalId === '' || $title === '') throw new InvalidArgumentException('goal_id and title are required.');
+            $chk = $db->prepare('SELECT id FROM goals WHERE id = ? AND user_id = ?');
+            $chk->execute([$goalId, $userId]);
+            if (!$chk->fetch()) throw new InvalidArgumentException('Goal not found.');
+
+            $itemType = ($args['item_type'] ?? 'step') === 'part' ? 'part' : 'step';
+            $qty = max(1, (int)($args['quantity'] ?? 1));
+            $giId = Database::uuid();
+            $db->prepare('INSERT INTO goal_items (id, goal_id, title, item_type, quantity, completed) VALUES (?, ?, ?, ?, ?, 0)')
+               ->execute([$giId, $goalId, $title, $itemType, $qty]);
+
+            $stmt = $db->prepare('SELECT * FROM goal_items WHERE id = ?');
+            $stmt->execute([$giId]);
+            return ['created' => $stmt->fetch()];
+        }
+
+        case 'toggle_goal_item': {
+            $id = trim((string)($args['id'] ?? ''));
+            $completed = !empty($args['completed']) ? 1 : 0;
+            $db->prepare('UPDATE goal_items SET completed = ? WHERE id = ? AND goal_id IN (SELECT id FROM goals WHERE user_id = ?)')
+               ->execute([$completed, $id, $userId]);
+
+            $stmt = $db->prepare('SELECT * FROM goal_items WHERE id = ?');
+            $stmt->execute([$id]);
+            return ['updated' => $stmt->fetch()];
+        }
+
+        case 'list_ideas': {
+            $cat = (string)($args['category'] ?? 'all');
+            $stage = (string)($args['stage'] ?? 'all');
+            $sql = 'SELECT * FROM ideas WHERE user_id = ?';
+            $params = [$userId];
+            if ($cat !== 'all') {
+                $sql .= ' AND category = ?';
+                $params[] = $cat;
+            }
+            if ($stage !== 'all') {
+                $sql .= ' AND stage = ?';
+                $params[] = $stage;
+            }
+            $sql .= ' ORDER BY is_pinned DESC, updated_at DESC LIMIT 100';
+
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            return ['ideas' => $stmt->fetchAll()];
+        }
+
+        case 'create_idea': {
+            $title = trim((string)($args['title'] ?? ''));
+            if ($title === '') throw new InvalidArgumentException('title is required.');
+            $content = !empty($args['content']) ? trim((string)$args['content']) : null;
+            $cat = in_array($args['category'] ?? '', ['app', 'hardware', 'content', 'business', 'life', 'general'], true) ? (string)$args['category'] : 'general';
+            $stage = in_array($args['stage'] ?? '', ['spark', 'exploring', 'ready'], true) ? (string)$args['stage'] : 'spark';
+            $pinned = !empty($args['is_pinned']) ? 1 : 0;
+
+            $id = Database::uuid();
+            $db->prepare('INSERT INTO ideas (id, user_id, title, content, category, stage, is_pinned) VALUES (?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$id, $userId, $title, $content, $cat, $stage, $pinned]);
+
+            $stmt = $db->prepare('SELECT * FROM ideas WHERE id = ?');
+            $stmt->execute([$id]);
+            return ['created' => $stmt->fetch()];
+        }
+
+        case 'update_idea': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('SELECT * FROM ideas WHERE id = ? AND user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $existing = $stmt->fetch();
+            if (!$existing) throw new InvalidArgumentException('Idea not found.');
+
+            $title = array_key_exists('title', $args) ? trim((string)$args['title']) : $existing['title'];
+            if ($title === '') throw new InvalidArgumentException('title cannot be empty.');
+            $content = array_key_exists('content', $args) ? (trim((string)$args['content']) ?: null) : $existing['content'];
+            $cat = in_array($args['category'] ?? '', ['app', 'hardware', 'content', 'business', 'life', 'general'], true) ? (string)$args['category'] : $existing['category'];
+            $stage = in_array($args['stage'] ?? '', ['spark', 'exploring', 'ready'], true) ? (string)$args['stage'] : $existing['stage'];
+            $pinned = array_key_exists('is_pinned', $args) ? (!empty($args['is_pinned']) ? 1 : 0) : (int)$existing['is_pinned'];
+
+            $db->prepare('UPDATE ideas SET title = ?, content = ?, category = ?, stage = ?, is_pinned = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$title, $content, $cat, $stage, $pinned, $now, $id, $userId]);
+
+            $stmt->execute([$id, $userId]);
+            return ['updated' => $stmt->fetch()];
+        }
+
+        case 'promote_idea': {
+            $id = trim((string)($args['id'] ?? ''));
+            $target = (string)($args['target'] ?? 'todo');
+            $stmt = $db->prepare('SELECT * FROM ideas WHERE id = ? AND user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $idea = $stmt->fetch();
+            if (!$idea) throw new InvalidArgumentException('Idea not found.');
+
+            $newId = Database::uuid();
+            if ($target === 'project') {
+                $pType = $idea['category'] === 'hardware' ? 'hardware' : 'software';
+                $db->prepare('INSERT INTO projects (id, user_id, name, description, priority, category, project_type, status) VALUES (?, ?, ?, ?, "medium", ?, ?, "in_progress")')
+                   ->execute([$newId, $userId, $idea['title'], $idea['content'], ucfirst($idea['category']), $pType]);
+                return ['promoted_to' => 'project', 'id' => $newId, 'project_type' => $pType];
+            } elseif ($target === 'goal') {
+                $catMap = ['hardware' => 'hardware', 'life' => 'personal', 'business' => 'career'];
+                $gCat = $catMap[$idea['category']] ?? 'general';
+                $db->prepare('INSERT INTO goals (id, user_id, title, description, horizon, category, status) VALUES (?, ?, ?, ?, "short", ?, "active")')
+                   ->execute([$newId, $userId, $idea['title'], $idea['content'], $gCat]);
+                return ['promoted_to' => 'goal', 'id' => $newId];
+            } else {
+                $db->prepare('INSERT INTO todos (id, user_id, title, notes, target_date, priority, completed) VALUES (?, ?, ?, ?, ?, "medium", 0)')
+                   ->execute([$newId, $userId, $idea['title'], $idea['content'], $today]);
+                return ['promoted_to' => 'todo', 'id' => $newId, 'target_date' => $today];
+            }
+        }
+
+        case 'list_readings': {
+            $status = (string)($args['status'] ?? 'all');
+            $sql = 'SELECT * FROM reading_items WHERE user_id = ?';
+            $params = [$userId];
+            if ($status !== 'all') {
+                $sql .= ' AND status = ?';
+                $params[] = $status;
+            }
+            $sql .= ' ORDER BY updated_at DESC LIMIT 100';
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            return ['readings' => $stmt->fetchAll()];
+        }
+
+        case 'add_reading': {
+            $title = trim((string)($args['title'] ?? ''));
+            if ($title === '') throw new InvalidArgumentException('title is required.');
+            $author = !empty($args['author']) ? trim((string)$args['author']) : null;
+            $format = in_array($args['format'] ?? '', ['book', 'ebook', 'article', 'paper'], true) ? (string)$args['format'] : 'book';
+            $status = in_array($args['status'] ?? '', ['reading', 'to_read', 'completed'], true) ? (string)$args['status'] : 'reading';
+            $totPages = isset($args['total_pages']) ? max(1, (int)$args['total_pages']) : null;
+            $currPage = max(0, (int)($args['current_page'] ?? 0));
+            $goal = !empty($args['next_reading_goal']) ? trim((string)$args['next_reading_goal']) : null;
+
+            $id = Database::uuid();
+            $db->prepare('INSERT INTO reading_items (id, user_id, title, author, format, status, total_pages, current_page, next_reading_goal) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$id, $userId, $title, $author, $format, $status, $totPages, $currPage, $goal]);
+
+            $stmt = $db->prepare('SELECT * FROM reading_items WHERE id = ?');
+            $stmt->execute([$id]);
+            return ['created' => $stmt->fetch()];
+        }
+
+        case 'update_reading': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('SELECT * FROM reading_items WHERE id = ? AND user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $existing = $stmt->fetch();
+            if (!$existing) throw new InvalidArgumentException('Reading item not found.');
+
+            $currPage = array_key_exists('current_page', $args) ? max(0, (int)$args['current_page']) : (int)$existing['current_page'];
+            $totPages = array_key_exists('total_pages', $args) ? ($args['total_pages'] !== null ? max(1, (int)$args['total_pages']) : null) : $existing['total_pages'];
+            $status = in_array($args['status'] ?? '', ['reading', 'to_read', 'completed'], true) ? (string)$args['status'] : $existing['status'];
+            $goal = array_key_exists('next_reading_goal', $args) ? (trim((string)$args['next_reading_goal']) ?: null) : $existing['next_reading_goal'];
+
+            if (!array_key_exists('status', $args) && $totPages !== null && $currPage >= $totPages) {
+                $status = 'completed';
+            }
+
+            $db->prepare('UPDATE reading_items SET current_page = ?, total_pages = ?, status = ?, next_reading_goal = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$currPage, $totPages, $status, $goal, $now, $id, $userId]);
+
+            $stmt->execute([$id, $userId]);
+            return ['updated' => $stmt->fetch()];
+        }
+
+        case 'list_learning': {
+            $status = (string)($args['status'] ?? 'all');
+            $sql = 'SELECT * FROM learning_items WHERE user_id = ?';
+            $params = [$userId];
+            if ($status !== 'all') {
+                $sql .= ' AND status = ?';
+                $params[] = $status;
+            }
+            $sql .= ' ORDER BY updated_at DESC LIMIT 50';
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            $items = $stmt->fetchAll();
+
+            foreach ($items as &$item) {
+                $tStmt = $db->prepare('SELECT * FROM learning_topics WHERE learning_id = ? ORDER BY created_at ASC');
+                $tStmt->execute([$item['id']]);
+                $topics = $tStmt->fetchAll();
+                foreach ($topics as &$topic) {
+                    $rStmt = $db->prepare('SELECT * FROM learning_resources WHERE topic_id = ? ORDER BY created_at ASC');
+                    $rStmt->execute([$topic['id']]);
+                    $topic['resources'] = $rStmt->fetchAll();
+                }
+                unset($topic);
+                $item['topics'] = $topics;
+            }
+            unset($item);
+
+            return ['learning_items' => $items];
+        }
+
+        case 'update_learning_resource': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('SELECT lr.* FROM learning_resources lr INNER JOIN learning_topics lt ON lr.topic_id = lt.id INNER JOIN learning_items li ON lt.learning_id = li.id WHERE lr.id = ? AND li.user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $existing = $stmt->fetch();
+            if (!$existing) throw new InvalidArgumentException('Learning resource not found.');
+
+            $completed = array_key_exists('completed', $args) ? (!empty($args['completed']) ? 1 : 0) : (int)$existing['completed'];
+            $ts = array_key_exists('last_timestamp_seconds', $args) ? max(0, (int)$args['last_timestamp_seconds']) : (int)$existing['last_timestamp_seconds'];
+
+            $db->prepare('UPDATE learning_resources SET completed = ?, last_timestamp_seconds = ? WHERE id = ?')
+               ->execute([$completed, $ts, $id]);
+
+            $stmt->execute([$id, $userId]);
+            return ['updated' => $stmt->fetch()];
+        }
+
+        default:
+            throw new RuntimeException('Unknown MCP tool: ' . $name);
+    }
+}
+
+function handleMcpJsonRpcRequest(PDO $db, array $user, array $req): ?array
+{
+    $id = $req['id'] ?? null;
+    $method = (string)($req['method'] ?? '');
+    $params = is_array($req['params'] ?? null) ? $req['params'] : [];
+
+    // Notifications (no id) require no JSON-RPC response body
+    if ($id === null && str_starts_with($method, 'notifications/')) {
+        return null;
+    }
+
+    try {
+        switch ($method) {
+            case 'initialize': {
+                $clientProto = (string)($params['protocolVersion'] ?? '2024-11-05');
+                $supported = ['2024-11-05', '2025-03-26', '2025-06-18'];
+                $proto = in_array($clientProto, $supported, true) ? $clientProto : '2024-11-05';
+                return [
+                    'jsonrpc' => '2.0',
+                    'id' => $id,
+                    'result' => [
+                        'protocolVersion' => $proto,
+                        'capabilities' => [
+                            'tools' => ['listChanged' => false],
+                        ],
+                        'serverInfo' => [
+                            'name' => 'doto-mcp',
+                            'version' => '1.0.0',
+                        ],
+                        'instructions' => 'DOTO Personal Work OS MCP server. Use get_workspace_overview first to see active tasks, hardware/software projects, goals, ideas, books, and learning roadmaps before editing or creating items.',
+                    ],
+                ];
+            }
+
+            case 'ping':
+                return ['jsonrpc' => '2.0', 'id' => $id, 'result' => new stdClass()];
+
+            case 'tools/list':
+                return [
+                    'jsonrpc' => '2.0',
+                    'id' => $id,
+                    'result' => [
+                        'tools' => getMcpToolsCatalog(),
+                    ],
+                ];
+
+            case 'tools/call': {
+                $toolName = (string)($params['name'] ?? '');
+                $toolArgs = is_array($params['arguments'] ?? null) ? $params['arguments'] : [];
+                try {
+                    $output = executeMcpTool($db, $user, $toolName, $toolArgs);
+                    return [
+                        'jsonrpc' => '2.0',
+                        'id' => $id,
+                        'result' => [
+                            'content' => [
+                                [
+                                    'type' => 'text',
+                                    'text' => json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                                ],
+                            ],
+                            'isError' => false,
+                        ],
+                    ];
+                } catch (Throwable $toolErr) {
+                    return [
+                        'jsonrpc' => '2.0',
+                        'id' => $id,
+                        'result' => [
+                            'content' => [
+                                [
+                                    'type' => 'text',
+                                    'text' => 'Error: ' . $toolErr->getMessage(),
+                                ],
+                            ],
+                            'isError' => true,
+                        ],
+                    ];
+                }
+            }
+
+            default:
+                return [
+                    'jsonrpc' => '2.0',
+                    'id' => $id,
+                    'error' => [
+                        'code' => -32601,
+                        'message' => 'Method not found: ' . $method,
+                    ],
+                ];
+        }
+    } catch (Throwable $e) {
+        return [
+            'jsonrpc' => '2.0',
+            'id' => $id,
+            'error' => [
+                'code' => -32603,
+                'message' => $e->getMessage(),
+            ],
+        ];
+    }
+}

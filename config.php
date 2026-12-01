@@ -106,8 +106,8 @@ if (!function_exists('isRequestHttps')) {
     }
 }
 
-// Session config (private persistent storage + 30-day lifetime so shared /tmp GC never wipes logins)
-if (session_status() === PHP_SESSION_NONE) {
+// Session config (private persistent storage + 30-day lifetime; skipped for CLI / stateless MCP API)
+if (PHP_SAPI !== 'cli' && !defined('DOTO_STATELESS_API') && session_status() === PHP_SESSION_NONE) {
     $isHttps = isRequestHttps();
     $sessionDir = __DIR__ . '/database/sessions';
     if (!is_dir($sessionDir)) {
