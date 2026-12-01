@@ -1,0 +1,424 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/includes/helpers.php';
+require_once __DIR__ . '/includes/auth.php';
+
+$user = requireAuth();
+$userId = $user['id'];
+$userFeatures = getUserFeatures($user);
+$db = Database::getInstance();
+
+$today = getTodayDate();
+$tomorrow = getTomorrowDate();
+$activeNav = 'dashboard';
+$pageTitle = 'Focus Dashboard';
+
+// 1. Overdue Todos
+$stmt = $db->prepare('SELECT id, title, target_date, priority FROM todos WHERE user_id = ? AND target_date < ? AND completed = 0 ORDER BY target_date ASC');
+$stmt->execute([$userId, $today]);
+$overdueTodos = $stmt->fetchAll();
+
+// 2. Active Projects
+$stmt = $db->prepare('
+    SELECT p.*, 
+           (SELECT s.summary FROM project_sessions s WHERE s.project_id = p.id ORDER BY s.created_at DESC LIMIT 1) as last_session_summary,
+           (SELECT s.next_action FROM project_sessions s WHERE s.project_id = p.id ORDER BY s.created_at DESC LIMIT 1) as last_session_next_action,
+           (SELECT s.created_at FROM project_sessions s WHERE s.project_id = p.id ORDER BY s.created_at DESC LIMIT 1) as last_session_date
+    FROM projects p
+    WHERE p.user_id = ? AND p.status = "in_progress"
+    ORDER BY COALESCE(p.last_worked_on, p.updated_at) DESC
+    LIMIT 6
+');
+$stmt->execute([$userId]);
+$activeProjects = $stmt->fetchAll();
+
+// Selected project for Hero
+$selectedProjectId = $_GET['project_id'] ?? ($activeProjects[0]['id'] ?? null);
+$primaryProject = null;
+foreach ($activeProjects as $proj) {
+    if ($proj['id'] === $selectedProjectId) {
+        $primaryProject = $proj;
+        break;
+    }
+}
+if (!$primaryProject && !empty($activeProjects)) {
+    $primaryProject = $activeProjects[0];
+}
+
+// 3. Active Learning Item
+$stmt = $db->prepare('
+    SELECT l.id, l.title, l.category,
+           t.title as current_topic_title,
+           r.title as current_resource_title, r.type as resource_type, r.last_timestamp_seconds, r.url as resource_url
+    FROM learning_items l
+    LEFT JOIN learning_topics t ON t.learning_id = l.id AND t.completed = 0
+    LEFT JOIN learning_resources r ON r.topic_id = t.id AND r.completed = 0
+    WHERE l.user_id = ? AND l.status = "in_progress"
+    ORDER BY l.updated_at DESC
+    LIMIT 1
+');
+$stmt->execute([$userId]);
+$activeLearning = $stmt->fetch();
+
+// 4. Active Reading Item
+$stmt = $db->prepare('
+    SELECT * FROM reading_items
+    WHERE user_id = ? AND status = "reading"
+    ORDER BY updated_at DESC
+    LIMIT 1
+');
+$stmt->execute([$userId]);
+$activeReading = $stmt->fetch();
+
+// 5. Today's Todos
+$stmt = $db->prepare('
+    SELECT t.*, p.name as project_name
+    FROM todos t
+    LEFT JOIN projects p ON t.project_id = p.id
+    WHERE t.user_id = ? AND t.target_date = ?
+    ORDER BY t.completed ASC, t.priority = "high" DESC, t.created_at ASC
+');
+$stmt->execute([$userId, $today]);
+$todayTodos = $stmt->fetchAll();
+
+// 6. Tomorrow's Todos
+$stmt = $db->prepare('
+    SELECT t.*, p.name as project_name
+    FROM todos t
+    LEFT JOIN projects p ON t.project_id = p.id
+    WHERE t.user_id = ? AND t.target_date = ?
+    ORDER BY t.completed ASC, t.priority = "high" DESC, t.created_at ASC
+');
+$stmt->execute([$userId, $tomorrow]);
+$tomorrowTodos = $stmt->fetchAll();
+
+require_once __DIR__ . '/includes/layout-start.php';
+?>
+
+<div class="w-full space-y-5 min-w-0">
+    <!-- Top Row: Minimal Header & Quick Actions -->
+    <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3">
+        <div>
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                Focus
+            </h1>
+            <p class="text-xs text-zinc-400 dark:text-zinc-500 font-normal mt-0.5">
+                <?= date('l, F j') ?> &middot; Good <?= (int)date('H') < 12 ? 'morning' : ((int)date('H') < 17 ? 'afternoon' : 'evening') ?>, <?= e(explode(' ', $user['name'])[0]) ?>
+            </p>
+        </div>
+        <div class="flex items-center gap-2">
+            <?php if (!empty($userFeatures['plan'])): ?>
+                <a href="plan-tomorrow.php" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50 transition cursor-pointer">
+                    <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
+                    <span>Plan tomorrow</span>
+                </a>
+            <?php endif; ?>
+            <?php if (!empty($userFeatures['projects'])): ?>
+                <button type="button" onclick="openLogSessionModal(<?= $primaryProject ? "'" . e($primaryProject['id']) . "'" : 'null' ?>)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs active:scale-[0.98] cursor-pointer">
+                    <i data-lucide="history" class="w-3.5 h-3.5"></i>
+                    <span>Log session</span>
+                </button>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <!-- Overdue Alert (if any) - Borderless Pill Banner -->
+    <?php if (!empty($overdueTodos)): ?>
+        <div class="p-3.5 rounded-2xl bg-amber-500/10 text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+            <div class="flex items-center gap-2.5">
+                <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"></i>
+                <div class="text-xs">
+                    <span class="font-semibold"><?= count($overdueTodos) ?> overdue <?= count($overdueTodos) === 1 ? 'task' : 'tasks' ?></span> pending from past days.
+                </div>
+            </div>
+            <div class="flex items-center gap-2 self-end sm:self-center">
+                <form action="actions.php?action=carry_forward_todos" method="POST">
+                    <?= csrfField() ?>
+                    <button type="submit" class="px-3 py-1 rounded-lg text-xs font-medium bg-amber-600 text-white hover:bg-amber-700 transition cursor-pointer">
+                        Carry forward
+                    </button>
+                </form>
+                <form action="actions.php?action=skip_todos" method="POST" onsubmit="return confirm('Dismiss all overdue tasks?');">
+                    <?= csrfField() ?>
+                    <button type="submit" class="px-2 py-1 rounded-lg text-xs font-medium text-amber-800 dark:text-amber-300 hover:bg-amber-500/20 transition cursor-pointer">
+                        Dismiss
+                    </button>
+                </form>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <!-- Resume Next Action Hero (Borderless Card) -->
+    <?php if (!empty($userFeatures['projects']) && $primaryProject): ?>
+        <div class="rounded-2xl bg-white dark:bg-[#18181b] shadow-card p-5 sm:p-6 space-y-4">
+            <!-- Project Chips -->
+            <?php if (count($activeProjects) > 1): ?>
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+                    <?php foreach ($activeProjects as $p): ?>
+                        <?php $isSelected = ($p['id'] === $primaryProject['id']); ?>
+                        <a href="index.php?project_id=<?= urlencode($p['id']) ?>" 
+                           class="px-2.5 py-1 rounded-lg text-xs transition-all flex items-center gap-1.5 shrink-0 <?= $isSelected ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 font-medium' : 'bg-zinc-100/70 dark:bg-zinc-800/40 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400' ?>">
+                            <span class="w-1.5 h-1.5 rounded-full <?= $isSelected ? 'bg-emerald-400' : 'bg-zinc-400' ?>"></span>
+                            <span><?= e($p['name']) ?></span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+
+            <!-- Main Next Action -->
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-xs text-zinc-400 dark:text-zinc-500">
+                    <span class="flex items-center gap-1.5 font-medium text-emerald-600 dark:text-emerald-400">
+                        <i data-lucide="arrow-right-circle" class="w-3.5 h-3.5"></i>
+                        <span>Immediate next action &middot; <?= e($primaryProject['name']) ?></span>
+                    </span>
+                    <?php if (!empty($primaryProject['last_worked_on'])): ?>
+                        <span class="font-mono text-[11px]">Last worked <?= formatRelativeTime($primaryProject['last_worked_on']) ?></span>
+                    <?php endif; ?>
+                </div>
+
+                <?php 
+                    $nextActionText = $primaryProject['resume_next_action'] 
+                        ?: ($primaryProject['last_session_next_action'] 
+                        ?: ($primaryProject['description'] ?: 'Open project and define your next milestone.'));
+                ?>
+                <p class="text-base sm:text-lg font-semibold text-zinc-900 dark:text-white leading-snug pt-0.5">
+                    <?= e($nextActionText) ?>
+                </p>
+
+                <?php if (!empty($primaryProject['continuity_notes'])): ?>
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400 pt-1 leading-relaxed">
+                        <span class="font-medium text-zinc-700 dark:text-zinc-300">Context:</span> <?= e($primaryProject['continuity_notes']) ?>
+                    </p>
+                <?php endif; ?>
+            </div>
+
+            <!-- Footer Action Links -->
+            <div class="flex items-center justify-between pt-2">
+                <a href="project-detail.php?id=<?= urlencode($primaryProject['id']) ?>" class="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition">
+                    <span>Project details</span>
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                </a>
+
+                <button type="button" onclick="openLogSessionModal('<?= e($primaryProject['id']) ?>')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-100 hover:bg-zinc-200/80 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 transition cursor-pointer">
+                    <i data-lucide="history" class="w-3.5 h-3.5 text-zinc-500"></i>
+                    <span>Log progress</span>
+                </button>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <?php $showRightPanel = !empty($userFeatures['plan']) || !empty($userFeatures['learning']) || !empty($userFeatures['readings']); ?>
+    <!-- Two-Column Grid: Today's Tasks & Focus Continuity -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 w-full">
+        <!-- Left: Today's Tasks (Borderless Card) -->
+        <div class="<?= $showRightPanel ? 'lg:col-span-7' : 'lg:col-span-12' ?> rounded-2xl bg-white dark:bg-[#18181b] shadow-card p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-sm font-semibold text-zinc-900 dark:text-white">Today's Tasks</h2>
+                    <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 font-medium">
+                        <?= count($todayTodos) ?>
+                    </span>
+                </div>
+                <a href="todos.php" class="text-xs font-medium text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 transition">
+                    View all &rarr;
+                </a>
+            </div>
+
+            <!-- Seamless Quick Add Input (Borderless) -->
+            <form action="actions.php?action=create_todo" method="POST" class="flex items-center gap-2">
+                <?= csrfField() ?>
+                <input type="hidden" name="target_date" value="<?= $today ?>">
+                <div class="relative flex-1">
+                    <input type="text" name="title" required placeholder="Add a task for today..." class="w-full pl-3.5 pr-3 py-2 rounded-xl bg-zinc-100/70 dark:bg-[#202023] text-zinc-900 dark:text-zinc-100 text-xs placeholder:text-zinc-400 focus:outline-none focus:bg-zinc-100 dark:focus:bg-[#202023] transition-colors border-0">
+                </div>
+                <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer">
+                    Add
+                </button>
+            </form>
+
+            <!-- Borderless Task List -->
+            <div class="space-y-0.5 divide-y divide-zinc-100/60 dark:divide-zinc-800/40">
+                <?php if (empty($todayTodos)): ?>
+                    <div class="text-center py-10 text-xs text-zinc-400">
+                        No tasks scheduled for today. Type above to add one.
+                    </div>
+                <?php else: ?>
+                    <?php foreach ($todayTodos as $todo): ?>
+                        <div class="group py-2.5 px-2 rounded-xl hover:bg-zinc-50 dark:hover:bg-zinc-800/30 flex items-center justify-between gap-3 transition-colors">
+                            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                                <form action="actions.php?action=toggle_todo" method="POST" class="inline">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="id" value="<?= e($todo['id']) ?>">
+                                    <input type="hidden" name="completed" value="<?= $todo['completed'] ? '0' : '1' ?>">
+                                    <button type="submit" class="w-4 h-4 rounded-md flex items-center justify-center transition cursor-pointer active:scale-90 <?= $todo['completed'] ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900' : 'border border-zinc-300 dark:border-zinc-600 hover:border-zinc-500' ?>">
+                                        <?php if ($todo['completed']): ?>
+                                            <i data-lucide="check" class="w-2.5 h-2.5"></i>
+                                        <?php endif; ?>
+                                    </button>
+                                </form>
+                                <span class="text-xs truncate <?= $todo['completed'] ? 'line-through text-zinc-400 dark:text-zinc-500' : 'text-zinc-800 dark:text-zinc-200 font-medium' ?>">
+                                    <?= e($todo['title']) ?>
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <?php if ($todo['priority'] === 'high'): ?>
+                                    <span class="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400">high</span>
+                                <?php endif; ?>
+                                <?php if (!empty($todo['project_name'])): ?>
+                                    <span class="text-[11px] text-zinc-400 truncate max-w-[110px]">
+                                        <?= e($todo['project_name']) ?>
+                                    </span>
+                                <?php endif; ?>
+                                <form action="actions.php?action=delete_todo" method="POST" class="opacity-0 group-hover:opacity-100 transition inline">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="id" value="<?= e($todo['id']) ?>">
+                                    <button type="submit" class="p-1 rounded-md text-zinc-400 hover:text-rose-500 cursor-pointer">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <?php if ($showRightPanel): ?>
+        <!-- Right: Tomorrow's Agenda & Flow Shelf (Combined into 1 Borderless Card!) -->
+        <div class="lg:col-span-5 rounded-2xl bg-white dark:bg-[#18181b] shadow-card p-5 sm:p-6 space-y-6">
+            <?php if (!empty($userFeatures['plan'])): ?>
+            <!-- Tomorrow's Plan Section -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-sm font-semibold text-zinc-900 dark:text-white">Tomorrow's Plan</h2>
+                        <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 font-medium">
+                            <?= count($tomorrowTodos) ?>
+                        </span>
+                    </div>
+                    <a href="plan-tomorrow.php" class="text-xs font-medium text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 transition">
+                        Plan &rarr;
+                    </a>
+                </div>
+
+                <div class="space-y-1">
+                    <?php if (empty($tomorrowTodos)): ?>
+                        <div class="py-4 text-center text-xs text-zinc-400 space-y-2">
+                            <p>Nothing planned yet for tomorrow.</p>
+                            <a href="plan-tomorrow.php" class="inline-block px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 transition">
+                                Prepare agenda
+                            </a>
+                        </div>
+                    <?php else: ?>
+                        <?php foreach (array_slice($tomorrowTodos, 0, 5) as $todo): ?>
+                            <div class="py-1.5 px-2 rounded-lg flex items-center justify-between gap-2 text-xs">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-600"></span>
+                                    <span class="text-zinc-700 dark:text-zinc-300 truncate"><?= e($todo['title']) ?></span>
+                                </div>
+                                <?php if (!empty($todo['project_name'])): ?>
+                                    <span class="text-[10px] text-zinc-400 shrink-0 truncate max-w-[80px]"><?= e($todo['project_name']) ?></span>
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <?php endif; ?>
+
+            <?php if (!empty($userFeatures['learning'])): ?>
+            <!-- Active Learning / Roadmap Section -->
+            <div class="<?= !empty($userFeatures['plan']) ? 'pt-4 border-t border-zinc-100 dark:border-zinc-800/60' : '' ?> space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-semibold text-zinc-900 dark:text-white flex items-center gap-1.5">
+                        <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-zinc-500"></i>
+                        <span>Learning Roadmap</span>
+                    </h3>
+                    <a href="learning.php" class="text-xs font-medium text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200">
+                        View &rarr;
+                    </a>
+                </div>
+                <?php if ($activeLearning): ?>
+                    <div class="p-3 rounded-xl bg-zinc-50 dark:bg-[#202023] space-y-1">
+                        <div class="text-xs font-semibold text-zinc-900 dark:text-white truncate">
+                            <a href="learning-detail.php?id=<?= urlencode($activeLearning['id']) ?>" class="hover:underline">
+                                <?= e($activeLearning['title']) ?>
+                            </a>
+                        </div>
+                        <?php if (!empty($activeLearning['current_topic_title'])): ?>
+                            <div class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate flex items-center gap-1">
+                                <span class="text-zinc-400">Current:</span>
+                                <span><?= e($activeLearning['current_topic_title']) ?></span>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                <?php else: ?>
+                    <p class="text-xs text-zinc-400">No active roadmap. <a href="learning.php" class="underline">Explore</a></p>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
+
+            <?php if (!empty($userFeatures['readings'])): ?>
+            <!-- Active Reading Section -->
+            <div class="<?= (!empty($userFeatures['plan']) || !empty($userFeatures['learning'])) ? 'pt-4 border-t border-zinc-100 dark:border-zinc-800/60' : '' ?> space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-semibold text-zinc-900 dark:text-white flex items-center gap-1.5">
+                        <i data-lucide="book-open" class="w-3.5 h-3.5 text-zinc-500"></i>
+                        <span>Reading</span>
+                    </h3>
+                    <a href="readings.php" class="text-xs font-medium text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200">
+                        View &rarr;
+                    </a>
+                </div>
+                <?php if ($activeReading): ?>
+                    <?php 
+                        $currPage = (int)$activeReading['current_page'];
+                        $totPages = (int)$activeReading['total_pages'];
+                        $percentage = ($totPages > 0) ? min(100, (int)round(($currPage / $totPages) * 100)) : 0;
+                    ?>
+                    <div class="p-3 rounded-xl bg-zinc-50 dark:bg-[#202023] space-y-2">
+                        <div class="flex items-start gap-2.5">
+                            <div class="w-10 h-14 shrink-0 rounded-lg overflow-hidden shadow-2xs bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center">
+                                <?php if (!empty($activeReading['cover_url'])): ?>
+                                    <img src="<?= e($activeReading['cover_url']) ?>" alt="<?= e($activeReading['title']) ?>" class="w-full h-full object-cover">
+                                <?php else: ?>
+                                    <div class="w-full h-full bg-gradient-to-br from-zinc-700 to-zinc-900 text-white flex items-center justify-center">
+                                        <i data-lucide="book-open" class="w-3.5 h-3.5 opacity-60"></i>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                            <div class="flex-1 min-w-0 space-y-0.5">
+                                <div class="text-xs font-semibold text-zinc-900 dark:text-white truncate">
+                                    <a href="readings.php" class="hover:underline">
+                                        <?= e($activeReading['title']) ?>
+                                    </a>
+                                </div>
+                                <?php if (!empty($activeReading['author'])): ?>
+                                    <div class="text-[11px] text-zinc-400 truncate">
+                                        by <?= e($activeReading['author']) ?>
+                                    </div>
+                                <?php endif; ?>
+                                <div class="text-[10px] font-mono text-zinc-400 pt-0.5">
+                                    p. <?= $currPage ?> / <?= $totPages > 0 ? $totPages : '?' ?> (<?= $percentage ?>%)
+                                </div>
+                            </div>
+                        </div>
+                        <div class="w-full bg-zinc-200 dark:bg-zinc-700 h-1 rounded-full overflow-hidden">
+                            <div class="bg-zinc-900 dark:bg-white h-1 rounded-full transition-all" style="width: <?= $percentage ?>%"></div>
+                        </div>
+                    </div>
+                <?php else: ?>
+                    <p class="text-xs text-zinc-400">No active book. <a href="readings.php" class="underline">Add one</a></p>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
+        </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<?php require_once __DIR__ . '/includes/layout-end.php'; ?>

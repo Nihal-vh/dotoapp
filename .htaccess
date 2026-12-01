@@ -1,0 +1,33 @@
+# Apache configuration for DOTO PHP
+Options -Indexes
+ServerSignature Off
+
+# Prevent directory listing
+DirectoryIndex index.php index.html
+
+# PWA Manifest MIME Type
+AddType application/manifest+json .webmanifest
+
+# Protect sensitive configuration files, SQL schemas, Dockerfiles, and SQLite databases
+<FilesMatch "^(config\.php|schema\.sql|schema_sqlite\.sql|Dockerfile|docker-compose\.yml|README\.md|DESIGN_SYSTEM\.md|\.env.*|\.git.*)$|\.sqlite$|\.db$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Security Headers
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set X-XSS-Protection "1; mode=block"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Enable Gzip Compression
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/plain text/html text/xml text/css application/xml application/xhtml+xml application/rss+xml application/javascript application/x-javascript application/json application/manifest+json
+</IfModule>

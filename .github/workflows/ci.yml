@@ -12,36 +12,29 @@ concurrency:
 
 jobs:
   validate:
-    name: Lint, Typecheck & Build
+    name: PHP Syntax & SQLite Schema Check
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
         with:
-          node-version: 20
-          cache: "npm"
+          php-version: "8.2"
+          extensions: pdo, pdo_mysql, pdo_sqlite, mbstring, json
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Lint PHP files
+        run: find . -name "*.php" -print0 | xargs -0 -n1 php -l
 
-      - name: Generate Prisma Client
-        run: npx prisma generate
-        env:
-          DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/doto?schema=public"
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Lint
-        run: npm run lint
-
-      - name: Build Next.js Application
-        run: npm run build
-        env:
-          DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/doto?schema=public"
-          AUTH_SECRET: "ci-dummy-secret-key-32-characters-long"
-          NEXT_TELEMETRY_DISABLED: 1
+      - name: Test SQLite schema initialization
+        run: |
+          DB_DRIVER=sqlite DB_SQLITE_PATH=/tmp/ci_doto.sqlite php -r '
+          require "db.php";
+          $db = Database::getInstance();
+          if (Database::getDriver() !== "sqlite") { exit(1); }
+          $tables = $db->query("SELECT name FROM sqlite_master WHERE type=\"table\"")->fetchAll(PDO::FETCH_COLUMN);
+          echo "Initialized tables: " . implode(", ", $tables) . "\n";
+          if (!in_array("users", $tables) || !in_array("reading_items", $tables)) { exit(1); }
+          '

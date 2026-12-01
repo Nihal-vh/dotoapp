@@ -1,0 +1,235 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/includes/helpers.php';
+require_once __DIR__ . '/includes/auth.php';
+
+$user = requireAuth();
+$features = getUserFeatures($user);
+$dbDriver = strtoupper(Database::getDriver());
+
+$activeNav = 'profile';
+$pageTitle = 'Profile & Settings';
+
+require_once __DIR__ . '/includes/layout-start.php';
+?>
+
+<div class="w-full max-w-4xl space-y-5 min-w-0">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 flex items-center justify-center font-bold text-base font-mono shadow-xs shrink-0">
+                <?= strtoupper(substr($user['name'], 0, 1)) ?>
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                    <?= e($user['name']) ?>
+                </h1>
+                <p class="text-xs text-zinc-400 font-mono">
+                    <?= e($user['email']) ?> &middot; Joined <?= formatDate($user['created_at'], 'M Y') ?>
+                </p>
+            </div>
+        </div>
+        <a href="logout.php" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-950/50 transition cursor-pointer self-start sm:self-auto">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span>Sign out</span>
+        </a>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+        <!-- Left Column: Account Details & Password -->
+        <div class="space-y-5">
+            <!-- Account Information -->
+            <div class="rounded-2xl bg-white dark:bg-[#18181b] shadow-card p-5 sm:p-6 space-y-4">
+                <div class="border-b border-zinc-100 dark:border-zinc-800/60 pb-3">
+                    <h2 class="text-sm font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="user" class="w-4 h-4 text-zinc-400"></i>
+                        <span>Account details</span>
+                    </h2>
+                    <p class="text-[11px] text-zinc-400 mt-0.5">Update your display name and login email address.</p>
+                </div>
+
+                <form action="actions.php?action=update_profile" method="POST" class="space-y-3.5">
+                    <?= csrfField() ?>
+                    <input type="hidden" name="redirect_to" value="profile.php">
+
+                    <div>
+                        <label for="profile-name" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Full name</label>
+                        <input id="profile-name" type="text" name="name" required value="<?= e($user['name']) ?>" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3.5 py-2.5 border-0 focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label for="profile-email" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Email address</label>
+                        <input id="profile-email" type="email" name="email" required value="<?= e($user['email']) ?>" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3.5 py-2.5 border-0 focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 focus:outline-none">
+                    </div>
+
+                    <div class="flex justify-end pt-1">
+                        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer active:scale-95">
+                            Save account
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Change Password -->
+            <div class="rounded-2xl bg-white dark:bg-[#18181b] shadow-card p-5 sm:p-6 space-y-4">
+                <div class="border-b border-zinc-100 dark:border-zinc-800/60 pb-3">
+                    <h2 class="text-sm font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="lock" class="w-4 h-4 text-zinc-400"></i>
+                        <span>Change password</span>
+                    </h2>
+                    <p class="text-[11px] text-zinc-400 mt-0.5">Verify your current password to set a new one.</p>
+                </div>
+
+                <form action="actions.php?action=change_password" method="POST" class="space-y-3.5">
+                    <?= csrfField() ?>
+                    <input type="hidden" name="redirect_to" value="profile.php">
+
+                    <div>
+                        <label for="current-pw" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Current password</label>
+                        <input id="current-pw" type="password" name="current_password" required autocomplete="current-password" placeholder="••••••••" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3.5 py-2.5 border-0 focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 focus:outline-none">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="new-pw" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">New password</label>
+                            <input id="new-pw" type="password" name="new_password" required minlength="6" autocomplete="new-password" placeholder="Min 6 chars" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3.5 py-2.5 border-0 focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="confirm-pw" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Confirm password</label>
+                            <input id="confirm-pw" type="password" name="confirm_password" required minlength="6" autocomplete="new-password" placeholder="Repeat password" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3.5 py-2.5 border-0 focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end pt-1">
+                        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer active:scale-95">
+                            Update password
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right Column: Workspace Module Toggles & App Status -->
+        <div class="space-y-5">
+            <!-- Module Toggles -->
+            <div class="rounded-2xl bg-white dark:bg-[#18181b] shadow-card p-5 sm:p-6 space-y-4">
+                <div class="border-b border-zinc-100 dark:border-zinc-800/60 pb-3">
+                    <h2 class="text-sm font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-zinc-400"></i>
+                        <span>Workspace modules</span>
+                    </h2>
+                    <p class="text-[11px] text-zinc-400 mt-0.5">Turn off sections you don't use to keep navigation and dashboard minimal.</p>
+                </div>
+
+                <form action="actions.php?action=update_preferences" method="POST" class="space-y-2.5">
+                    <?= csrfField() ?>
+                    <input type="hidden" name="redirect_to" value="profile.php">
+
+                    <?php
+                        $moduleDefs = [
+                            [
+                                'key' => 'projects',
+                                'field' => 'feat_projects',
+                                'icon' => 'folder-kanban',
+                                'title' => 'Projects & Work Sessions',
+                                'desc' => 'Track project milestones, continuity notes, and work logs.',
+                            ],
+                            [
+                                'key' => 'plan',
+                                'field' => 'feat_plan',
+                                'icon' => 'calendar-plus',
+                                'title' => 'Plan Tomorrow',
+                                'desc' => 'Evening wizard to schedule priorities for the next day.',
+                            ],
+                            [
+                                'key' => 'learning',
+                                'field' => 'feat_learning',
+                                'icon' => 'graduation-cap',
+                                'title' => 'Learning Roadmaps',
+                                'desc' => 'Topics, courses, and timestamp bookmarks for study paths.',
+                            ],
+                            [
+                                'key' => 'readings',
+                                'field' => 'feat_readings',
+                                'icon' => 'book-open',
+                                'title' => 'Books & Readings',
+                                'desc' => 'Visual bookshelf with covers, page progress, and goals.',
+                            ],
+                            [
+                                'key' => 'analytics',
+                                'field' => 'feat_analytics',
+                                'icon' => 'bar-chart-3',
+                                'title' => 'Analytics & Velocity',
+                                'desc' => 'Streaks, 12-week heatmap, and 7-day execution chart.',
+                            ],
+                        ];
+                    ?>
+
+                    <div class="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+                        <?php foreach ($moduleDefs as $mod): ?>
+                            <?php $enabled = !empty($features[$mod['key']]); ?>
+                            <label class="flex items-center justify-between gap-3 py-3 cursor-pointer select-none group">
+                                <div class="flex items-start gap-3 min-w-0">
+                                    <div class="w-8 h-8 rounded-xl bg-zinc-100 dark:bg-[#202023] text-zinc-600 dark:text-zinc-300 flex items-center justify-center shrink-0 mt-0.5">
+                                        <i data-lucide="<?= e($mod['icon']) ?>" class="w-4 h-4"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-semibold text-zinc-900 dark:text-white">
+                                            <?= e($mod['title']) ?>
+                                        </div>
+                                        <div class="text-[11px] text-zinc-400 leading-snug">
+                                            <?= e($mod['desc']) ?>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="relative inline-flex items-center shrink-0">
+                                    <input type="checkbox" name="<?= e($mod['field']) ?>" value="1" <?= $enabled ? 'checked' : '' ?> class="sr-only peer">
+                                    <div class="w-10 h-6 bg-zinc-200 dark:bg-zinc-700 rounded-full peer peer-checked:bg-zinc-900 dark:peer-checked:bg-white transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white dark:after:bg-zinc-900 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4 shadow-2xs"></div>
+                                </div>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-3 border-t border-zinc-100 dark:border-zinc-800/60">
+                        <span class="text-[11px] text-zinc-400">Daily Tasks &amp; Focus stay always on.</span>
+                        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer active:scale-95">
+                            Save modules
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- App & PWA Info -->
+            <div class="rounded-2xl bg-white dark:bg-[#18181b] shadow-card p-5 sm:p-6 space-y-3">
+                <h2 class="text-xs font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="smartphone" class="w-4 h-4 text-zinc-400"></i>
+                    <span>App &amp; Offline Engine</span>
+                </h2>
+                <div class="grid grid-cols-2 gap-2.5 text-xs">
+                    <div class="p-3 rounded-xl bg-zinc-50 dark:bg-[#202023]">
+                        <div class="text-[10px] text-zinc-400">Database Engine</div>
+                        <div class="font-mono font-semibold text-zinc-900 dark:text-white mt-0.5"><?= e($dbDriver) ?></div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-zinc-50 dark:bg-[#202023]">
+                        <div class="text-[10px] text-zinc-400">Offline Sync</div>
+                        <div class="font-mono font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">PWA Ready</div>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2 pt-1">
+                    <button type="button" onclick="installDotoApp()" class="pwa-install-btn hidden px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 cursor-pointer">
+                        Install Mobile App
+                    </button>
+                    <button type="button" onclick="toggleTheme()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-100 dark:bg-[#202023] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-800 transition cursor-pointer">
+                        Switch Light / Dark
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<?php require_once __DIR__ . '/includes/layout-end.php'; ?>

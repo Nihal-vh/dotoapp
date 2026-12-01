@@ -1,45 +1,21 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
-
-# testing
-/coverage
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
+# OS & Editor files
 .DS_Store
-*.pem
-dev.db
-*.db
-*.sqlite
+Thumbs.db
+*.swp
 
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# environment variables
-.env*
+# Environment files
+.env
+.env.*
 !.env.example
 
-# vercel
-.vercel
+# SQLite runtime database files
+database/*.sqlite
+database/*.sqlite-*
+database/*.db
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# User uploaded book covers (keep folder structure)
+uploads/covers/*
+!uploads/covers/.gitkeep
+
+# Logs
+*.log

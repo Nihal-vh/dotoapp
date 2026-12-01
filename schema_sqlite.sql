@@ -1,0 +1,159 @@
+-- DOTO Personal Work OS - SQLite Schema
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  avatar_url TEXT DEFAULT NULL,
+  preferences TEXT DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS projects (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  description TEXT DEFAULT NULL,
+  status TEXT NOT NULL DEFAULT 'in_progress',
+  priority TEXT NOT NULL DEFAULT 'medium',
+  category TEXT DEFAULT NULL,
+  resume_next_action TEXT DEFAULT NULL,
+  continuity_notes TEXT DEFAULT NULL,
+  last_worked_on DATETIME DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_projects_user_status ON projects (user_id, status);
+
+CREATE TABLE IF NOT EXISTS milestones (
+  id TEXT PRIMARY KEY NOT NULL,
+  project_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT DEFAULT NULL,
+  target_date DATE DEFAULT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_milestones_project ON milestones (project_id);
+
+CREATE TABLE IF NOT EXISTS tasks (
+  id TEXT PRIMARY KEY NOT NULL,
+  milestone_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  notes TEXT DEFAULT NULL,
+  completed INTEGER NOT NULL DEFAULT 0,
+  completed_at DATETIME DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (milestone_id) REFERENCES milestones (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_tasks_milestone ON tasks (milestone_id);
+
+CREATE TABLE IF NOT EXISTS project_sessions (
+  id TEXT PRIMARY KEY NOT NULL,
+  project_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  next_action TEXT DEFAULT NULL,
+  next_session_notes TEXT DEFAULT NULL,
+  duration_minutes INTEGER DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_project ON project_sessions (project_id, created_at);
+
+CREATE TABLE IF NOT EXISTS learning_items (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT DEFAULT NULL,
+  category TEXT DEFAULT NULL,
+  status TEXT NOT NULL DEFAULT 'in_progress',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_learning_user ON learning_items (user_id, status);
+
+CREATE TABLE IF NOT EXISTS learning_topics (
+  id TEXT PRIMARY KEY NOT NULL,
+  learning_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT DEFAULT NULL,
+  completed INTEGER NOT NULL DEFAULT 0,
+  completed_at DATETIME DEFAULT NULL,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (learning_id) REFERENCES learning_items (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_topics_learning ON learning_topics (learning_id);
+
+CREATE TABLE IF NOT EXISTS learning_resources (
+  id TEXT PRIMARY KEY NOT NULL,
+  topic_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  type TEXT NOT NULL DEFAULT 'video',
+  url TEXT DEFAULT NULL,
+  last_timestamp_seconds INTEGER NOT NULL DEFAULT 0,
+  completed INTEGER NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (topic_id) REFERENCES learning_topics (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_resources_topic ON learning_resources (topic_id);
+
+CREATE TABLE IF NOT EXISTS reading_items (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  author TEXT DEFAULT NULL,
+  cover_url TEXT DEFAULT NULL,
+  format TEXT NOT NULL DEFAULT 'book',
+  status TEXT NOT NULL DEFAULT 'reading',
+  total_pages INTEGER DEFAULT NULL,
+  current_page INTEGER NOT NULL DEFAULT 0,
+  next_reading_goal TEXT DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_readings_user ON reading_items (user_id, status);
+
+CREATE TABLE IF NOT EXISTS todos (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  project_id TEXT DEFAULT NULL,
+  title TEXT NOT NULL,
+  notes TEXT DEFAULT NULL,
+  target_date DATE NOT NULL,
+  priority TEXT NOT NULL DEFAULT 'medium',
+  completed INTEGER NOT NULL DEFAULT 0,
+  completed_at DATETIME DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+  FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_todos_user_date ON todos (user_id, target_date, completed);
+
+CREATE TABLE IF NOT EXISTS reminders (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  todo_id TEXT DEFAULT NULL,
+  type TEXT NOT NULL DEFAULT 'task',
+  title TEXT NOT NULL,
+  remind_at DATETIME NOT NULL,
+  is_read INTEGER NOT NULL DEFAULT 0,
+  action_url TEXT DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+  FOREIGN KEY (todo_id) REFERENCES todos (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_reminders_user ON reminders (user_id, remind_at, is_read);

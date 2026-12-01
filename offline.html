@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#111113">
+    <title>Offline · DOTO</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f4f4f5;
+            color: #18181b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        @media (prefers-color-scheme: dark) {
+            body { background: #111113; color: #f4f4f5; }
+            .card { background: #18181b !important; }
+            .muted { color: #a1a1aa !important; }
+            .btn { background: #ffffff !important; color: #18181b !important; }
+        }
+        .card {
+            max-width: 360px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 28px 24px;
+            text-align: center;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+        }
+        .icon {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 14px;
+            border-radius: 14px;
+            background: #18181b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        h1 { font-size: 16px; margin: 0 0 6px; font-weight: 600; }
+        .muted { font-size: 13px; color: #71717a; margin: 0 0 20px; line-height: 1.5; }
+        .btn {
+            display: inline-block;
+            background: #18181b;
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 10px 18px;
+            border-radius: 12px;
+            border: 0;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                <path d="M4 12C4 7.58172 7.58172 4 12 4C16.4183 4 20 7.58172 20 12C20 16.4183 16.4183 20 12 20" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M12 8L16 12L12 16" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="8" cy="12" r="2" fill="#10b981"/>
+            </svg>
+        </div>
+        <h1>You're offline</h1>
+        <p class="muted">This specific page hasn't been cached yet. Return to your Focus Dashboard or Tasks to continue working offline.</p>
+        <a href="index.php" class="btn">Back to Focus</a>
+    </div>
+</body>
+</html>

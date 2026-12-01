@@ -1,0 +1,639 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/includes/helpers.php';
+require_once __DIR__ . '/includes/auth.php';
+
+$action = $_GET['action'] ?? $_POST['action'] ?? '';
+$isAjax = (!empty($_SERVER['HTTP_ACCEPT']) && str_contains($_SERVER['HTTP_ACCEPT'], 'application/json')) 
+          || (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && $_SERVER['HTTP_X_REQUESTED_WITH'] === 'XMLHttpRequest');
+
+$redirectTo = $_POST['redirect_to'] ?? $_SERVER['HTTP_REFERER'] ?? 'index.php';
+
+// Helper for responses
+function respond(bool $success, string $message, array $extra = []): void
+{
+    global $isAjax, $redirectTo;
+    if ($isAjax) {
+        jsonResponse(array_merge(['success' => $success, 'message' => $message, 'redirect' => $redirectTo], $extra), $success ? 200 : 400);
+    }
+    setFlash($success ? 'success' : 'error', $message);
+    redirect($redirectTo);
+}
+
+// -----------------------------------------------------------------------------
+// Public Actions (No Auth Required)
+// -----------------------------------------------------------------------------
+
+if ($action === 'login') {
+    if (!verifyCsrf()) {
+        respond(false, 'Invalid session or CSRF token. Please refresh and try again.');
+    }
+    $email = $_POST['email'] ?? '';
+    $password = $_POST['password'] ?? '';
+    if (loginUser($email, $password)) {
+        setFlash('success', 'Welcome back!');
+        $target = $_POST['redirect'] ?? 'index.php';
+        redirect($target);
+    } else {
+        respond(false, 'Invalid email or password.');
+    }
+}
+
+if ($action === 'register') {
+    if (!verifyCsrf()) {
+        respond(false, 'Invalid session or CSRF token. Please refresh and try again.');
+    }
+    $name = $_POST['name'] ?? '';
+    $email = $_POST['email'] ?? '';
+    $password = $_POST['password'] ?? '';
+    $res = registerUser($name, $email, $password);
+    if ($res['success']) {
+        setFlash('success', 'Account created! Welcome to DOTO.');
+        redirect('index.php');
+    } else {
+        respond(false, $res['message']);
+    }
+}
+
+if ($action === 'logout') {
+    logoutUser();
+    redirect('login.php');
+}
+
+if ($action === 'csrf_token') {
+    jsonResponse(['success' => true, 'csrf_token' => csrfToken()]);
+}
+
+// -----------------------------------------------------------------------------
+// Authenticated Actions
+// -----------------------------------------------------------------------------
+
+$user = requireAuth();
+$userId = $user['id'];
+$db = Database::getInstance();
+
+if (!verifyCsrf() && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    respond(false, 'Invalid security token. Please refresh and try again.');
+}
+
+try {
+    switch ($action) {
+        // --- TODOS / DAILY TASKS ---
+        case 'create_todo': {
+            $title = trim($_POST['title'] ?? '');
+            if ($title === '') {
+                respond(false, 'Task title cannot be empty.');
+            }
+            $targetDate = !empty($_POST['target_date']) ? $_POST['target_date'] : getTodayDate();
+            $priority = in_array($_POST['priority'] ?? '', ['low', 'medium', 'high'], true) ? $_POST['priority'] : 'medium';
+            $projectId = !empty($_POST['project_id']) ? $_POST['project_id'] : null;
+            $notes = !empty($_POST['notes']) ? trim($_POST['notes']) : null;
+
+            $stmt = $db->prepare('INSERT INTO todos (id, user_id, title, target_date, priority, project_id, notes, completed) VALUES (?, ?, ?, ?, ?, ?, ?, 0)');
+            $newId = Database::uuid();
+            $stmt->execute([$newId, $userId, $title, $targetDate, $priority, $projectId, $notes]);
+
+            respond(true, 'Task created successfully.', ['id' => $newId]);
+            break;
+        }
+
+        case 'toggle_todo': {
+            $id = $_POST['id'] ?? '';
+            $completed = !empty($_POST['completed']) ? 1 : 0;
+            $completedAt = $completed ? date('Y-m-d H:i:s') : null;
+
+            $stmt = $db->prepare('UPDATE todos SET completed = ?, completed_at = ? WHERE id = ? AND user_id = ?');
+            $stmt->execute([$completed, $completedAt, $id, $userId]);
+
+            respond(true, 'Task updated.', ['completed' => $completed]);
+            break;
+        }
+
+        case 'delete_todo': {
+            $id = $_POST['id'] ?? '';
+            $stmt = $db->prepare('DELETE FROM todos WHERE id = ? AND user_id = ?');
+            $stmt->execute([$id, $userId]);
+            respond(true, 'Task removed.');
+            break;
+        }
+
+        case 'carry_forward_todos': {
+            $today = getTodayDate();
+            $stmt = $db->prepare('UPDATE todos SET target_date = ? WHERE user_id = ? AND target_date < ? AND completed = 0');
+            $stmt->execute([$today, $userId, $today]);
+            $count = $stmt->rowCount();
+            respond(true, "$count overdue tasks carried forward to today.");
+            break;
+        }
+
+        case 'skip_todos': {
+            $today = getTodayDate();
+            $stmt = $db->prepare('DELETE FROM todos WHERE user_id = ? AND target_date < ? AND completed = 0');
+            $stmt->execute([$userId, $today]);
+            $count = $stmt->rowCount();
+            respond(true, "$count overdue tasks removed.");
+            break;
+        }
+
+        case 'bulk_create_plan_todos': {
+            $tomorrow = getTomorrowDate();
+            $items = $_POST['plan_items'] ?? [];
+            if (!is_array($items) || empty($items)) {
+                respond(false, 'No items selected for tomorrow.');
+            }
+            $stmt = $db->prepare('INSERT INTO todos (id, user_id, title, target_date, priority, project_id, notes, completed) VALUES (?, ?, ?, ?, ?, ?, ?, 0)');
+            $added = 0;
+            foreach ($items as $item) {
+                $title = trim($item['title'] ?? '');
+                if ($title === '') continue;
+                $pId = !empty($item['project_id']) ? $item['project_id'] : null;
+                $priority = !empty($item['priority']) ? $item['priority'] : 'medium';
+                $notes = !empty($item['notes']) ? $item['notes'] : null;
+                $stmt->execute([Database::uuid(), $userId, $title, $tomorrow, $priority, $pId, $notes]);
+                $added++;
+            }
+            respond(true, "$added tasks scheduled for tomorrow!");
+            break;
+        }
+
+        // --- PROJECTS ---
+        case 'create_project': {
+            $name = trim($_POST['name'] ?? '');
+            if ($name === '') {
+                respond(false, 'Project name is required.');
+            }
+            $description = !empty($_POST['description']) ? trim($_POST['description']) : null;
+            $priority = in_array($_POST['priority'] ?? '', ['low', 'medium', 'high'], true) ? $_POST['priority'] : 'medium';
+            $category = !empty($_POST['category']) ? trim($_POST['category']) : null;
+            $resumeNextAction = !empty($_POST['resume_next_action']) ? trim($_POST['resume_next_action']) : null;
+
+            $newId = Database::uuid();
+            $stmt = $db->prepare('INSERT INTO projects (id, user_id, name, description, priority, category, status, resume_next_action) VALUES (?, ?, ?, ?, ?, ?, "in_progress", ?)');
+            $stmt->execute([$newId, $userId, $name, $description, $priority, $category, $resumeNextAction]);
+
+            $redirectTo = "project-detail.php?id=" . urlencode($newId);
+            respond(true, 'Project created successfully.', ['id' => $newId]);
+            break;
+        }
+
+        case 'update_project': {
+            $id = $_POST['id'] ?? '';
+            $name = trim($_POST['name'] ?? '');
+            if ($name === '') {
+                respond(false, 'Project name cannot be empty.');
+            }
+            $description = !empty($_POST['description']) ? trim($_POST['description']) : null;
+            $status = in_array($_POST['status'] ?? '', ['not_started', 'in_progress', 'completed', 'on_hold', 'archived'], true) ? $_POST['status'] : 'in_progress';
+            $priority = in_array($_POST['priority'] ?? '', ['low', 'medium', 'high'], true) ? $_POST['priority'] : 'medium';
+            $category = !empty($_POST['category']) ? trim($_POST['category']) : null;
+            $resumeNextAction = !empty($_POST['resume_next_action']) ? trim($_POST['resume_next_action']) : null;
+            $continuityNotes = !empty($_POST['continuity_notes']) ? trim($_POST['continuity_notes']) : null;
+
+            $stmt = $db->prepare('UPDATE projects SET name = ?, description = ?, status = ?, priority = ?, category = ?, resume_next_action = ?, continuity_notes = ? WHERE id = ? AND user_id = ?');
+            $stmt->execute([$name, $description, $status, $priority, $category, $resumeNextAction, $continuityNotes, $id, $userId]);
+
+            respond(true, 'Project updated.');
+            break;
+        }
+
+        case 'delete_project': {
+            $id = $_POST['id'] ?? '';
+            $stmt = $db->prepare('DELETE FROM projects WHERE id = ? AND user_id = ?');
+            $stmt->execute([$id, $userId]);
+            $redirectTo = 'projects.php';
+            respond(true, 'Project deleted.');
+            break;
+        }
+
+        case 'update_project_status': {
+            $id = $_POST['id'] ?? '';
+            $status = in_array($_POST['status'] ?? '', ['not_started', 'in_progress', 'completed', 'on_hold', 'archived'], true) ? $_POST['status'] : 'in_progress';
+            $stmt = $db->prepare('UPDATE projects SET status = ? WHERE id = ? AND user_id = ?');
+            $stmt->execute([$status, $id, $userId]);
+            respond(true, 'Status updated.');
+            break;
+        }
+
+        // --- SESSIONS ---
+        case 'log_session': {
+            $projectId = !empty($_POST['project_id']) ? $_POST['project_id'] : ($_POST['select_project_id'] ?? '');
+            $summary = trim($_POST['summary'] ?? '');
+            if (empty($projectId) || empty($summary)) {
+                respond(false, 'Project and session summary are required.');
+            }
+            $nextAction = !empty($_POST['next_action']) ? trim($_POST['next_action']) : null;
+            $nextSessionNotes = !empty($_POST['next_session_notes']) ? trim($_POST['next_session_notes']) : null;
+            $durationMinutes = !empty($_POST['duration_minutes']) ? (int)$_POST['duration_minutes'] : null;
+
+            // Verify project belongs to user
+            $pCheck = $db->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ?');
+            $pCheck->execute([$projectId, $userId]);
+            if (!$pCheck->fetch()) {
+                respond(false, 'Invalid project.');
+            }
+
+            // Insert session
+            $sessId = Database::uuid();
+            $stmt = $db->prepare('INSERT INTO project_sessions (id, project_id, user_id, summary, next_action, next_session_notes, duration_minutes) VALUES (?, ?, ?, ?, ?, ?, ?)');
+            $stmt->execute([$sessId, $projectId, $userId, $summary, $nextAction, $nextSessionNotes, $durationMinutes]);
+
+            // Update project next action and last worked on
+            $pUpdate = $db->prepare('UPDATE projects SET resume_next_action = ?, continuity_notes = ?, last_worked_on = ? WHERE id = ? AND user_id = ?');
+            $pUpdate->execute([$nextAction, $nextSessionNotes, date('Y-m-d H:i:s'), $projectId, $userId]);
+
+            respond(true, 'Work session logged successfully!');
+            break;
+        }
+
+        // --- MILESTONES & TASKS ---
+        case 'create_milestone': {
+            $projectId = $_POST['project_id'] ?? '';
+            $title = trim($_POST['title'] ?? '');
+            if (empty($projectId) || empty($title)) {
+                respond(false, 'Milestone title is required.');
+            }
+            $description = !empty($_POST['description']) ? trim($_POST['description']) : null;
+            $targetDate = !empty($_POST['target_date']) ? $_POST['target_date'] : null;
+
+            $mId = Database::uuid();
+            $stmt = $db->prepare('INSERT INTO milestones (id, project_id, title, description, target_date, status) VALUES (?, ?, ?, ?, ?, "pending")');
+            $stmt->execute([$mId, $projectId, $title, $description, $targetDate]);
+
+            respond(true, 'Milestone created.');
+            break;
+        }
+
+        case 'delete_milestone': {
+            $id = $_POST['id'] ?? '';
+            $stmt = $db->prepare('DELETE FROM milestones WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ?)');
+            $stmt->execute([$id, $userId]);
+            respond(true, 'Milestone deleted.');
+            break;
+        }
+
+        case 'create_task': {
+            $milestoneId = $_POST['milestone_id'] ?? '';
+            $title = trim($_POST['title'] ?? '');
+            if (empty($milestoneId) || empty($title)) {
+                respond(false, 'Task title is required.');
+            }
+            $notes = !empty($_POST['notes']) ? trim($_POST['notes']) : null;
+
+            $taskId = Database::uuid();
+            $stmt = $db->prepare('INSERT INTO tasks (id, milestone_id, title, notes, completed) VALUES (?, ?, ?, ?, 0)');
+            $stmt->execute([$taskId, $milestoneId, $title, $notes]);
+
+            respond(true, 'Task added.');
+            break;
+        }
+
+        case 'toggle_task': {
+            $id = $_POST['id'] ?? '';
+            $completed = !empty($_POST['completed']) ? 1 : 0;
+            $completedAt = $completed ? date('Y-m-d H:i:s') : null;
+
+            $stmt = $db->prepare('UPDATE tasks SET completed = ?, completed_at = ? WHERE id = ? AND milestone_id IN (SELECT m.id FROM milestones m INNER JOIN projects p ON m.project_id = p.id WHERE p.user_id = ?)');
+            $stmt->execute([$completed, $completedAt, $id, $userId]);
+
+            respond(true, 'Task status updated.', ['completed' => $completed]);
+            break;
+        }
+
+        case 'delete_task': {
+            $id = $_POST['id'] ?? '';
+            $stmt = $db->prepare('DELETE FROM tasks WHERE id = ? AND milestone_id IN (SELECT m.id FROM milestones m INNER JOIN projects p ON m.project_id = p.id WHERE p.user_id = ?)');
+            $stmt->execute([$id, $userId]);
+            respond(true, 'Task removed.');
+            break;
+        }
+
+        // --- LEARNING ROADMAPS ---
+        case 'create_learning': {
+            $title = trim($_POST['title'] ?? '');
+            if (empty($title)) {
+                respond(false, 'Roadmap title is required.');
+            }
+            $description = !empty($_POST['description']) ? trim($_POST['description']) : null;
+            $category = !empty($_POST['category']) ? trim($_POST['category']) : null;
+
+            $lId = Database::uuid();
+            $stmt = $db->prepare('INSERT INTO learning_items (id, user_id, title, description, category, status) VALUES (?, ?, ?, ?, ?, "in_progress")');
+            $stmt->execute([$lId, $userId, $title, $description, $category]);
+
+            $redirectTo = "learning-detail.php?id=" . urlencode($lId);
+            respond(true, 'Learning roadmap created.');
+            break;
+        }
+
+        case 'update_learning': {
+            $id = $_POST['id'] ?? '';
+            $title = trim($_POST['title'] ?? '');
+            if (empty($title)) {
+                respond(false, 'Title cannot be empty.');
+            }
+            $description = !empty($_POST['description']) ? trim($_POST['description']) : null;
+            $status = in_array($_POST['status'] ?? '', ['not_started', 'in_progress', 'completed', 'archived'], true) ? $_POST['status'] : 'in_progress';
+
+            $stmt = $db->prepare('UPDATE learning_items SET title = ?, description = ?, status = ? WHERE id = ? AND user_id = ?');
+            $stmt->execute([$title, $description, $status, $id, $userId]);
+            respond(true, 'Roadmap updated.');
+            break;
+        }
+
+        case 'delete_learning': {
+            $id = $_POST['id'] ?? '';
+            $stmt = $db->prepare('DELETE FROM learning_items WHERE id = ? AND user_id = ?');
+            $stmt->execute([$id, $userId]);
+            $redirectTo = 'learning.php';
+            respond(true, 'Roadmap deleted.');
+            break;
+        }
+
+        case 'create_topic': {
+            $learningId = $_POST['learning_id'] ?? '';
+            $title = trim($_POST['title'] ?? '');
+            if (empty($learningId) || empty($title)) {
+                respond(false, 'Topic title is required.');
+            }
+            $description = !empty($_POST['description']) ? trim($_POST['description']) : null;
+
+            $tId = Database::uuid();
+            $stmt = $db->prepare('INSERT INTO learning_topics (id, learning_id, title, description, completed) VALUES (?, ?, ?, ?, 0)');
+            $stmt->execute([$tId, $learningId, $title, $description]);
+
+            respond(true, 'Topic added.');
+            break;
+        }
+
+        case 'toggle_topic': {
+            $id = $_POST['id'] ?? '';
+            $completed = !empty($_POST['completed']) ? 1 : 0;
+            $completedAt = $completed ? date('Y-m-d H:i:s') : null;
+
+            $stmt = $db->prepare('UPDATE learning_topics SET completed = ?, completed_at = ? WHERE id = ? AND learning_id IN (SELECT id FROM learning_items WHERE user_id = ?)');
+            $stmt->execute([$completed, $completedAt, $id, $userId]);
+
+            respond(true, 'Topic updated.');
+            break;
+        }
+
+        case 'create_resource': {
+            $topicId = $_POST['topic_id'] ?? '';
+            $title = trim($_POST['title'] ?? '');
+            if (empty($topicId) || empty($title)) {
+                respond(false, 'Resource title is required.');
+            }
+            $type = in_array($_POST['type'] ?? '', ['video', 'article', 'book', 'course', 'documentation'], true) ? $_POST['type'] : 'video';
+            $url = !empty($_POST['url']) ? trim($_POST['url']) : null;
+
+            $rId = Database::uuid();
+            $stmt = $db->prepare('INSERT INTO learning_resources (id, topic_id, title, type, url, completed) VALUES (?, ?, ?, ?, ?, 0)');
+            $stmt->execute([$rId, $topicId, $title, $type, $url]);
+
+            respond(true, 'Resource added.');
+            break;
+        }
+
+        case 'update_resource_progress': {
+            $id = $_POST['id'] ?? '';
+            $timestamp = !empty($_POST['last_timestamp_seconds']) ? (int)$_POST['last_timestamp_seconds'] : 0;
+            $completed = !empty($_POST['completed']) ? 1 : 0;
+
+            $stmt = $db->prepare('UPDATE learning_resources SET last_timestamp_seconds = ?, completed = ? WHERE id = ? AND topic_id IN (SELECT t.id FROM learning_topics t INNER JOIN learning_items l ON t.learning_id = l.id WHERE l.user_id = ?)');
+            $stmt->execute([$timestamp, $completed, $id, $userId]);
+
+            respond(true, 'Resource progress saved.');
+            break;
+        }
+
+        // --- READINGS ---
+        case 'create_reading': {
+            $title = trim($_POST['title'] ?? '');
+            if (empty($title)) {
+                respond(false, 'Book/Article title is required.');
+            }
+            $author = !empty($_POST['author']) ? trim($_POST['author']) : null;
+            $coverUrl = !empty($_POST['cover_url']) ? trim($_POST['cover_url']) : null;
+
+            // Handle cover file upload if provided
+            if (!empty($_FILES['cover_file']['name']) && $_FILES['cover_file']['error'] === UPLOAD_ERR_OK) {
+                $ext = strtolower(pathinfo($_FILES['cover_file']['name'], PATHINFO_EXTENSION));
+                $allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'];
+                if (in_array($ext, $allowed, true)) {
+                    $uploadDir = __DIR__ . '/uploads/covers/';
+                    if (!is_dir($uploadDir)) {
+                        mkdir($uploadDir, 0777, true);
+                    }
+                    $filename = 'cover_' . bin2hex(random_bytes(8)) . '.' . $ext;
+                    if (move_uploaded_file($_FILES['cover_file']['tmp_name'], $uploadDir . $filename)) {
+                        $coverUrl = 'uploads/covers/' . $filename;
+                    }
+                }
+            }
+
+            $totalPages = !empty($_POST['total_pages']) ? (int)$_POST['total_pages'] : null;
+            $currentPage = !empty($_POST['current_page']) ? (int)$_POST['current_page'] : 0;
+            $status = in_array($_POST['status'] ?? '', ['reading', 'completed', 'want_to_read'], true) ? $_POST['status'] : 'reading';
+            $format = in_array($_POST['format'] ?? '', ['book', 'article', 'paper', 'newsletter'], true) ? $_POST['format'] : 'book';
+            $nextGoal = !empty($_POST['next_reading_goal']) ? trim($_POST['next_reading_goal']) : null;
+
+            $rdId = Database::uuid();
+            $stmt = $db->prepare('INSERT INTO reading_items (id, user_id, title, author, cover_url, total_pages, current_page, status, format, next_reading_goal) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+            $stmt->execute([$rdId, $userId, $title, $author, $coverUrl, $totalPages, $currentPage, $status, $format, $nextGoal]);
+
+            respond(true, 'Reading item added.');
+            break;
+        }
+
+        case 'update_reading': {
+            $id = $_POST['id'] ?? '';
+            $stmt = $db->prepare('SELECT * FROM reading_items WHERE id = ? AND user_id = ?');
+            $stmt->execute([$id, $userId]);
+            $existing = $stmt->fetch();
+            if (!$existing) {
+                respond(false, 'Reading item not found.');
+            }
+
+            $title = !empty($_POST['title']) ? trim($_POST['title']) : $existing['title'];
+            $author = array_key_exists('author', $_POST) ? (trim($_POST['author']) ?: null) : $existing['author'];
+            $format = !empty($_POST['format']) ? $_POST['format'] : $existing['format'];
+            $currentPage = isset($_POST['current_page']) ? (int)$_POST['current_page'] : (int)$existing['current_page'];
+            $totalPages = isset($_POST['total_pages']) && $_POST['total_pages'] !== '' ? (int)$_POST['total_pages'] : $existing['total_pages'];
+            $status = in_array($_POST['status'] ?? '', ['reading', 'completed', 'want_to_read'], true) ? $_POST['status'] : $existing['status'];
+            $nextGoal = array_key_exists('next_reading_goal', $_POST) ? (trim($_POST['next_reading_goal']) ?: null) : $existing['next_reading_goal'];
+            $coverUrl = array_key_exists('cover_url', $_POST) ? (trim($_POST['cover_url']) ?: null) : $existing['cover_url'];
+
+            // Handle cover file upload if provided
+            if (!empty($_FILES['cover_file']['name']) && $_FILES['cover_file']['error'] === UPLOAD_ERR_OK) {
+                $ext = strtolower(pathinfo($_FILES['cover_file']['name'], PATHINFO_EXTENSION));
+                $allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'];
+                if (in_array($ext, $allowed, true)) {
+                    $uploadDir = __DIR__ . '/uploads/covers/';
+                    if (!is_dir($uploadDir)) {
+                        mkdir($uploadDir, 0777, true);
+                    }
+                    $filename = 'cover_' . bin2hex(random_bytes(8)) . '.' . $ext;
+                    if (move_uploaded_file($_FILES['cover_file']['tmp_name'], $uploadDir . $filename)) {
+                        $coverUrl = 'uploads/covers/' . $filename;
+                    }
+                }
+            }
+
+            if ($totalPages && $currentPage >= $totalPages) {
+                $status = 'completed';
+            }
+
+            $stmt = $db->prepare('UPDATE reading_items SET title = ?, author = ?, cover_url = ?, format = ?, current_page = ?, total_pages = ?, status = ?, next_reading_goal = ? WHERE id = ? AND user_id = ?');
+            $stmt->execute([$title, $author, $coverUrl, $format, $currentPage, $totalPages, $status, $nextGoal, $id, $userId]);
+
+            respond(true, 'Reading progress saved.');
+            break;
+        }
+
+        case 'delete_reading': {
+            $id = $_POST['id'] ?? '';
+            $stmt = $db->prepare('DELETE FROM reading_items WHERE id = ? AND user_id = ?');
+            $stmt->execute([$id, $userId]);
+            respond(true, 'Reading item removed.');
+            break;
+        }
+
+        // --- REMINDERS & NOTIFICATIONS ---
+        case 'mark_reminder_read': {
+            $id = $_POST['id'] ?? '';
+            $stmt = $db->prepare('UPDATE reminders SET is_read = 1 WHERE id = ? AND user_id = ?');
+            $stmt->execute([$id, $userId]);
+            respond(true, 'Reminder marked as read.');
+            break;
+        }
+
+        case 'dismiss_all_reminders': {
+            $stmt = $db->prepare('UPDATE reminders SET is_read = 1 WHERE user_id = ?');
+            $stmt->execute([$userId]);
+            respond(true, 'All reminders cleared.');
+            break;
+        }
+
+        case 'reschedule_todo_today': {
+            $todoId = $_POST['todo_id'] ?? '';
+            $stmt = $db->prepare('UPDATE todos SET target_date = ? WHERE id = ? AND user_id = ?');
+            $stmt->execute([getTodayDate(), $todoId, $userId]);
+            respond(true, 'Task rescheduled to today.');
+            break;
+        }
+
+        case 'create_reminder': {
+            $title = trim($_POST['title'] ?? '');
+            $remindAt = $_POST['remind_at'] ?? '';
+            $todoId = !empty($_POST['todo_id']) ? $_POST['todo_id'] : null;
+            if (empty($title) || empty($remindAt)) {
+                respond(false, 'Title and reminder time are required.');
+            }
+            $remId = Database::uuid();
+            $stmt = $db->prepare('INSERT INTO reminders (id, user_id, todo_id, type, title, remind_at, is_read) VALUES (?, ?, ?, "custom", ?, ?, 0)');
+            $stmt->execute([$remId, $userId, $todoId, $title, $remindAt]);
+            respond(true, 'Reminder scheduled.');
+            break;
+        }
+
+        case 'get_notifications': {
+            $features = getUserFeatures($user);
+            $data = getPendingNotifications($userId, $features);
+            jsonResponse(['success' => true, 'data' => $data]);
+            break;
+        }
+
+        // --- PROFILE & PREFERENCES ---
+        case 'update_profile': {
+            $name = trim($_POST['name'] ?? '');
+            $email = trim(strtolower($_POST['email'] ?? ''));
+
+            if ($name === '') {
+                respond(false, 'Name cannot be empty.');
+            }
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                respond(false, 'Please provide a valid email address.');
+            }
+
+            // Ensure email isn't already taken by another user
+            $chk = $db->prepare('SELECT id FROM users WHERE email = ? AND id != ? LIMIT 1');
+            $chk->execute([$email, $userId]);
+            if ($chk->fetch()) {
+                respond(false, 'That email address is already in use.');
+            }
+
+            $stmt = $db->prepare('UPDATE users SET name = ?, email = ?, updated_at = ? WHERE id = ?');
+            $stmt->execute([$name, $email, date('Y-m-d H:i:s'), $userId]);
+
+            $_SESSION['user_name'] = $name;
+            $_SESSION['user_email'] = $email;
+
+            respond(true, 'Profile details updated.');
+            break;
+        }
+
+        case 'change_password': {
+            $currentPassword = $_POST['current_password'] ?? '';
+            $newPassword = $_POST['new_password'] ?? '';
+            $confirmPassword = $_POST['confirm_password'] ?? '';
+
+            if ($currentPassword === '' || $newPassword === '') {
+                respond(false, 'Please enter both current and new passwords.');
+            }
+            if (strlen($newPassword) < 6) {
+                respond(false, 'New password must be at least 6 characters.');
+            }
+            if ($newPassword !== $confirmPassword) {
+                respond(false, 'New passwords do not match.');
+            }
+
+            $uStmt = $db->prepare('SELECT password_hash FROM users WHERE id = ? LIMIT 1');
+            $uStmt->execute([$userId]);
+            $uRow = $uStmt->fetch();
+
+            if (!$uRow || !password_verify($currentPassword, $uRow['password_hash'])) {
+                respond(false, 'Current password is incorrect.');
+            }
+
+            $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
+            $stmt = $db->prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?');
+            $stmt->execute([$newHash, date('Y-m-d H:i:s'), $userId]);
+
+            respond(true, 'Password changed successfully.');
+            break;
+        }
+
+        case 'update_preferences': {
+            $existing = !empty($user['preferences']) ? json_decode((string)$user['preferences'], true) : [];
+            if (!is_array($existing)) {
+                $existing = [];
+            }
+
+            $features = [
+                'projects' => !empty($_POST['feat_projects']),
+                'plan' => !empty($_POST['feat_plan']),
+                'learning' => !empty($_POST['feat_learning']),
+                'readings' => !empty($_POST['feat_readings']),
+                'analytics' => !empty($_POST['feat_analytics']),
+            ];
+
+            $existing['features'] = $features;
+            $json = json_encode($existing, JSON_UNESCAPED_UNICODE);
+
+            $stmt = $db->prepare('UPDATE users SET preferences = ?, updated_at = ? WHERE id = ?');
+            $stmt->execute([$json, date('Y-m-d H:i:s'), $userId]);
+
+            respond(true, 'Workspace modules updated.');
+            break;
+        }
+
+        default:
+            respond(false, 'Unknown action: ' . e($action));
+    }
+} catch (PDOException $e) {
+    error_log('Database action error: ' . $e->getMessage());
+    respond(false, 'A database error occurred while processing your request.');
+}
