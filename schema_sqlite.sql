@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS projects (
   priority TEXT NOT NULL DEFAULT 'medium',
   category TEXT DEFAULT NULL,
   project_type TEXT NOT NULL DEFAULT 'software',
+  project_scope TEXT NOT NULL DEFAULT 'personal',
+  client_name TEXT DEFAULT NULL,
   resume_next_action TEXT DEFAULT NULL,
   continuity_notes TEXT DEFAULT NULL,
   last_worked_on DATETIME DEFAULT NULL,

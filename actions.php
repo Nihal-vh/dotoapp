@@ -169,11 +169,13 @@ try {
             $priority = in_array($_POST['priority'] ?? '', ['low', 'medium', 'high'], true) ? $_POST['priority'] : 'medium';
             $category = !empty($_POST['category']) ? trim($_POST['category']) : null;
             $projectType = in_array($_POST['project_type'] ?? '', ['software', 'hardware', 'research', 'other'], true) ? $_POST['project_type'] : 'software';
+            $projectScope = in_array($_POST['project_scope'] ?? '', ['personal', 'freelance', 'company'], true) ? $_POST['project_scope'] : 'personal';
+            $clientName = !empty($_POST['client_name']) ? trim($_POST['client_name']) : null;
             $resumeNextAction = !empty($_POST['resume_next_action']) ? trim($_POST['resume_next_action']) : null;
 
             $newId = Database::uuid();
-            $stmt = $db->prepare('INSERT INTO projects (id, user_id, name, description, priority, category, project_type, status, resume_next_action) VALUES (?, ?, ?, ?, ?, ?, ?, "in_progress", ?)');
-            $stmt->execute([$newId, $userId, $name, $description, $priority, $category, $projectType, $resumeNextAction]);
+            $stmt = $db->prepare('INSERT INTO projects (id, user_id, name, description, priority, category, project_type, project_scope, client_name, status, resume_next_action) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, "in_progress", ?)');
+            $stmt->execute([$newId, $userId, $name, $description, $priority, $category, $projectType, $projectScope, $clientName, $resumeNextAction]);
 
             $redirectTo = "project-detail.php?id=" . urlencode($newId);
             respond(true, 'Project created successfully.', ['id' => $newId]);
@@ -191,11 +193,13 @@ try {
             $priority = in_array($_POST['priority'] ?? '', ['low', 'medium', 'high'], true) ? $_POST['priority'] : 'medium';
             $category = !empty($_POST['category']) ? trim($_POST['category']) : null;
             $projectType = in_array($_POST['project_type'] ?? '', ['software', 'hardware', 'research', 'other'], true) ? $_POST['project_type'] : 'software';
+            $projectScope = in_array($_POST['project_scope'] ?? '', ['personal', 'freelance', 'company'], true) ? $_POST['project_scope'] : 'personal';
+            $clientName = !empty($_POST['client_name']) ? trim($_POST['client_name']) : null;
             $resumeNextAction = !empty($_POST['resume_next_action']) ? trim($_POST['resume_next_action']) : null;
             $continuityNotes = !empty($_POST['continuity_notes']) ? trim($_POST['continuity_notes']) : null;
 
-            $stmt = $db->prepare('UPDATE projects SET name = ?, description = ?, status = ?, priority = ?, category = ?, project_type = ?, resume_next_action = ?, continuity_notes = ? WHERE id = ? AND user_id = ?');
-            $stmt->execute([$name, $description, $status, $priority, $category, $projectType, $resumeNextAction, $continuityNotes, $id, $userId]);
+            $stmt = $db->prepare('UPDATE projects SET name = ?, description = ?, status = ?, priority = ?, category = ?, project_type = ?, project_scope = ?, client_name = ?, resume_next_action = ?, continuity_notes = ? WHERE id = ? AND user_id = ?');
+            $stmt->execute([$name, $description, $status, $priority, $category, $projectType, $projectScope, $clientName, $resumeNextAction, $continuityNotes, $id, $userId]);
 
             respond(true, 'Project updated.');
             break;

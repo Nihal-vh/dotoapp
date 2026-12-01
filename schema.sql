@@ -40,6 +40,8 @@ CREATE TABLE `projects` (
   `priority` VARCHAR(50) NOT NULL DEFAULT 'medium',
   `category` VARCHAR(100) DEFAULT NULL,
   `project_type` VARCHAR(50) NOT NULL DEFAULT 'software',
+  `project_scope` VARCHAR(30) NOT NULL DEFAULT 'personal',
+  `client_name` VARCHAR(191) DEFAULT NULL,
   `resume_next_action` TEXT DEFAULT NULL,
   `continuity_notes` TEXT DEFAULT NULL,
   `last_worked_on` DATETIME DEFAULT NULL,

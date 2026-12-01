@@ -66,11 +66,16 @@ class Database
             $hasIdeas = (bool)$pdo->query("SHOW TABLES LIKE 'ideas'")->fetchColumn();
             $hasOAuth = (bool)$pdo->query("SHOW TABLES LIKE 'oauth_codes'")->fetchColumn();
             $hasProjectType = (bool)$pdo->query("SHOW COLUMNS FROM `projects` LIKE 'project_type'")->fetchColumn();
-            if ($hasIdeas && $hasOAuth && $hasProjectType) {
+            $hasProjectScope = (bool)$pdo->query("SHOW COLUMNS FROM `projects` LIKE 'project_scope'")->fetchColumn();
+            if ($hasIdeas && $hasOAuth && $hasProjectType && $hasProjectScope) {
                 return;
             }
             if (!$hasProjectType) {
                 $pdo->exec("ALTER TABLE `projects` ADD COLUMN `project_type` VARCHAR(50) NOT NULL DEFAULT 'software' AFTER `category`");
+            }
+            if (!$hasProjectScope) {
+                $pdo->exec("ALTER TABLE `projects` ADD COLUMN `project_scope` VARCHAR(30) NOT NULL DEFAULT 'personal' AFTER `project_type`");
+                $pdo->exec("ALTER TABLE `projects` ADD COLUMN `client_name` VARCHAR(191) DEFAULT NULL AFTER `project_scope`");
             }
             $pdo->exec("CREATE TABLE IF NOT EXISTS `project_parts` (
               `id` VARCHAR(36) NOT NULL,
@@ -192,10 +197,14 @@ class Database
             if ($sql) {
                 $pdo->exec($sql);
             }
-            $projCols = $pdo->query("PRAGMA table_info(projects)")->fetchAll(PDO::FETCH_COLUMN, 1);
-            if (!in_array('project_type', $projCols, true)) {
-                $pdo->exec("ALTER TABLE projects ADD COLUMN project_type TEXT NOT NULL DEFAULT 'software'");
-            }
+        }
+        $projCols = $pdo->query("PRAGMA table_info(projects)")->fetchAll(PDO::FETCH_COLUMN, 1);
+        if (!in_array('project_type', $projCols, true)) {
+            $pdo->exec("ALTER TABLE projects ADD COLUMN project_type TEXT NOT NULL DEFAULT 'software'");
+        }
+        if (!in_array('project_scope', $projCols, true)) {
+            $pdo->exec("ALTER TABLE projects ADD COLUMN project_scope TEXT NOT NULL DEFAULT 'personal'");
+            $pdo->exec("ALTER TABLE projects ADD COLUMN client_name TEXT DEFAULT NULL");
         }
 
         self::$activeDriver = 'sqlite';

@@ -198,10 +198,18 @@ require_once __DIR__ . '/includes/layout-start.php';
 
             <!-- Main Next Action -->
             <div class="space-y-1.5">
-                <div class="flex items-center justify-between text-xs text-zinc-400 dark:text-zinc-500">
-                    <span class="flex items-center gap-1.5 font-medium text-emerald-600 dark:text-emerald-400">
-                        <i data-lucide="arrow-right-circle" class="w-3.5 h-3.5"></i>
+                <div class="flex items-center justify-between text-xs text-zinc-400 dark:text-zinc-500 gap-2">
+                    <span class="flex items-center gap-1.5 font-medium text-emerald-600 dark:text-emerald-400 flex-wrap">
+                        <i data-lucide="arrow-right-circle" class="w-3.5 h-3.5 shrink-0"></i>
                         <span>Immediate next action &middot; <?= e($primaryProject['name']) ?></span>
+                        <?php
+                            $pScope = $primaryProject['project_scope'] ?? 'personal';
+                            $scopeTag = $pScope === 'freelance' ? 'Freelance' : ($pScope === 'company' ? 'Company' : 'Own');
+                            if (!empty($primaryProject['client_name'])) {
+                                $scopeTag .= ' · ' . $primaryProject['client_name'];
+                            }
+                        ?>
+                        <span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-zinc-100 dark:bg-[#202023] text-zinc-600 dark:text-zinc-300"><?= e($scopeTag) ?></span>
                     </span>
                     <?php if (!empty($primaryProject['last_worked_on'])): ?>
                         <span class="font-mono text-[11px]">Last worked <?= formatRelativeTime($primaryProject['last_worked_on']) ?></span>

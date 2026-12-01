@@ -86,12 +86,13 @@ function getMcpToolsCatalog(): array
         ],
         [
             'name' => 'list_projects',
-            'description' => 'List software, hardware, or research projects with milestone/part counts and next actions.',
+            'description' => 'List own/personal, freelance client, and company projects (software, hardware, research) with milestone/part counts and next actions.',
             'inputSchema' => [
                 'type' => 'object',
                 'properties' => [
                     'status' => ['type' => 'string', 'enum' => ['all', 'in_progress', 'paused', 'completed', 'idea'], 'description' => 'Filter by status (default: all)'],
                     'project_type' => ['type' => 'string', 'enum' => ['all', 'software', 'hardware', 'research', 'other'], 'description' => 'Filter by project type (default: all)'],
+                    'project_scope' => ['type' => 'string', 'enum' => ['all', 'personal', 'freelance', 'company'], 'description' => 'Filter by scope: personal (own), freelance, or company (default: all)'],
                 ],
             ],
         ],
@@ -108,12 +109,14 @@ function getMcpToolsCatalog(): array
         ],
         [
             'name' => 'create_project',
-            'description' => 'Create a new software, hardware, or research project.',
+            'description' => 'Create a new personal (own), freelance client, or company project (software, hardware, or research).',
             'inputSchema' => [
                 'type' => 'object',
                 'properties' => [
                     'name' => ['type' => 'string', 'description' => 'Project name'],
                     'project_type' => ['type' => 'string', 'enum' => ['software', 'hardware', 'research', 'other'], 'description' => 'Project type (default: software)'],
+                    'project_scope' => ['type' => 'string', 'enum' => ['personal', 'freelance', 'company'], 'description' => 'Who the project belongs to: personal (own), freelance, or company (default: personal)'],
+                    'client_name' => ['type' => 'string', 'description' => 'Optional client or company name'],
                     'status' => ['type' => 'string', 'enum' => ['in_progress', 'idea', 'paused', 'completed'], 'description' => 'Status (default: in_progress)'],
                     'priority' => ['type' => 'string', 'enum' => ['low', 'medium', 'high']],
                     'category' => ['type' => 'string'],
@@ -126,13 +129,15 @@ function getMcpToolsCatalog(): array
         ],
         [
             'name' => 'update_project',
-            'description' => 'Update a project\'s name, type, status, priority, description, immediate next action, or continuity notes.',
+            'description' => 'Update a project\'s name, scope (personal/freelance/company), client_name, type, status, priority, description, immediate next action, or continuity notes.',
             'inputSchema' => [
                 'type' => 'object',
                 'properties' => [
                     'id' => ['type' => 'string', 'description' => 'Project ID'],
                     'name' => ['type' => 'string'],
                     'project_type' => ['type' => 'string', 'enum' => ['software', 'hardware', 'research', 'other']],
+                    'project_scope' => ['type' => 'string', 'enum' => ['personal', 'freelance', 'company']],
+                    'client_name' => ['type' => 'string'],
                     'status' => ['type' => 'string', 'enum' => ['in_progress', 'idea', 'paused', 'completed']],
                     'priority' => ['type' => 'string', 'enum' => ['low', 'medium', 'high']],
                     'category' => ['type' => 'string'],
@@ -590,6 +595,7 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
         case 'list_projects': {
             $status = (string)($args['status'] ?? 'all');
             $pType = (string)($args['project_type'] ?? 'all');
+            $pScope = (string)($args['project_scope'] ?? 'all');
 
             $sql = '
                 SELECT p.*,
@@ -606,6 +612,10 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
             if ($pType !== 'all') {
                 $sql .= ' AND p.project_type = ?';
                 $params[] = $pType;
+            }
+            if ($pScope !== 'all') {
+                $sql .= ' AND p.project_scope = ?';
+                $params[] = $pScope;
             }
             $sql .= ' ORDER BY COALESCE(p.last_worked_on, p.updated_at) DESC LIMIT 100';
 
@@ -649,6 +659,8 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
             $pName = trim((string)($args['name'] ?? ''));
             if ($pName === '') throw new InvalidArgumentException('name is required.');
             $pType = in_array($args['project_type'] ?? '', ['software', 'hardware', 'research', 'other'], true) ? (string)$args['project_type'] : 'software';
+            $pScope = in_array($args['project_scope'] ?? '', ['personal', 'freelance', 'company'], true) ? (string)$args['project_scope'] : 'personal';
+            $clientName = !empty($args['client_name']) ? trim((string)$args['client_name']) : null;
             $status = in_array($args['status'] ?? '', ['in_progress', 'idea', 'paused', 'completed'], true) ? (string)$args['status'] : 'in_progress';
             $priority = in_array($args['priority'] ?? '', ['low', 'medium', 'high'], true) ? (string)$args['priority'] : 'medium';
             $category = !empty($args['category']) ? trim((string)$args['category']) : null;
@@ -657,8 +669,8 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
             $notes = !empty($args['continuity_notes']) ? trim((string)$args['continuity_notes']) : null;
 
             $id = Database::uuid();
-            $db->prepare('INSERT INTO projects (id, user_id, name, project_type, status, priority, category, description, resume_next_action, continuity_notes, last_worked_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-               ->execute([$id, $userId, $pName, $pType, $status, $priority, $category, $desc, $nextAction, $notes, $now]);
+            $db->prepare('INSERT INTO projects (id, user_id, name, project_type, project_scope, client_name, status, priority, category, description, resume_next_action, continuity_notes, last_worked_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$id, $userId, $pName, $pType, $pScope, $clientName, $status, $priority, $category, $desc, $nextAction, $notes, $now]);
 
             $stmt = $db->prepare('SELECT * FROM projects WHERE id = ?');
             $stmt->execute([$id]);
@@ -675,6 +687,8 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
             $pName = array_key_exists('name', $args) ? trim((string)$args['name']) : $existing['name'];
             if ($pName === '') throw new InvalidArgumentException('name cannot be empty.');
             $pType = in_array($args['project_type'] ?? '', ['software', 'hardware', 'research', 'other'], true) ? (string)$args['project_type'] : ($existing['project_type'] ?? 'software');
+            $pScope = in_array($args['project_scope'] ?? '', ['personal', 'freelance', 'company'], true) ? (string)$args['project_scope'] : ($existing['project_scope'] ?? 'personal');
+            $clientName = array_key_exists('client_name', $args) ? (trim((string)$args['client_name']) ?: null) : ($existing['client_name'] ?? null);
             $status = in_array($args['status'] ?? '', ['in_progress', 'idea', 'paused', 'completed'], true) ? (string)$args['status'] : $existing['status'];
             $priority = in_array($args['priority'] ?? '', ['low', 'medium', 'high'], true) ? (string)$args['priority'] : $existing['priority'];
             $category = array_key_exists('category', $args) ? (trim((string)$args['category']) ?: null) : $existing['category'];
@@ -682,8 +696,8 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
             $nextAction = array_key_exists('resume_next_action', $args) ? (trim((string)$args['resume_next_action']) ?: null) : $existing['resume_next_action'];
             $notes = array_key_exists('continuity_notes', $args) ? (trim((string)$args['continuity_notes']) ?: null) : $existing['continuity_notes'];
 
-            $db->prepare('UPDATE projects SET name = ?, project_type = ?, status = ?, priority = ?, category = ?, description = ?, resume_next_action = ?, continuity_notes = ?, updated_at = ? WHERE id = ? AND user_id = ?')
-               ->execute([$pName, $pType, $status, $priority, $category, $desc, $nextAction, $notes, $now, $id, $userId]);
+            $db->prepare('UPDATE projects SET name = ?, project_type = ?, project_scope = ?, client_name = ?, status = ?, priority = ?, category = ?, description = ?, resume_next_action = ?, continuity_notes = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$pName, $pType, $pScope, $clientName, $status, $priority, $category, $desc, $nextAction, $notes, $now, $id, $userId]);
 
             $stmt->execute([$id, $userId]);
             return ['updated' => $stmt->fetch()];

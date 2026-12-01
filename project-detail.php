@@ -94,6 +94,14 @@ require_once __DIR__ . '/includes/layout-start.php';
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div class="space-y-1.5">
                 <div class="flex items-center gap-2 flex-wrap">
+                    <?php
+                        $pScope = $project['project_scope'] ?? 'personal';
+                        $scopeLabels = ['personal' => 'My Own', 'freelance' => 'Freelance', 'company' => 'Company'];
+                        $scopeText = ($scopeLabels[$pScope] ?? 'My Own') . (!empty($project['client_name']) ? ' · ' . $project['client_name'] : '');
+                    ?>
+                    <span class="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full <?= $pScope === 'freelance' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300' ?>">
+                        <?= e($scopeText) ?>
+                    </span>
                     <span class="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full <?= $project['status'] === 'in_progress' ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500' ?>">
                         <?= str_replace('_', ' ', e($project['status'])) ?>
                     </span>
@@ -422,6 +430,21 @@ require_once __DIR__ . '/includes/layout-start.php';
             <div>
                 <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Project name</label>
                 <input type="text" name="name" value="<?= e($project['name']) ?>" required class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-800 dark:text-zinc-100 rounded-xl px-3 py-2 border-0 focus:outline-none">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Ownership</label>
+                    <select name="project_scope" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-800 dark:text-zinc-100 rounded-xl px-3 py-2 border-0 focus:outline-none">
+                        <option value="personal" <?= ($project['project_scope'] ?? 'personal') === 'personal' ? 'selected' : '' ?>>My Own Project</option>
+                        <option value="freelance" <?= ($project['project_scope'] ?? 'personal') === 'freelance' ? 'selected' : '' ?>>Freelance / Client</option>
+                        <option value="company" <?= ($project['project_scope'] ?? 'personal') === 'company' ? 'selected' : '' ?>>Company / Work</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Client / Company (opt)</label>
+                    <input type="text" name="client_name" value="<?= e($project['client_name'] ?? '') ?>" placeholder="Client or org name" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-800 dark:text-zinc-100 rounded-xl px-3 py-2 border-0 focus:outline-none">
+                </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">

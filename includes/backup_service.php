@@ -255,7 +255,7 @@ function restoreUserWorkspace(PDO $db, string $userId, array $payload): array
         $todoIds = [];
 
         // 1. Projects
-        $insProj = $db->prepare('INSERT INTO projects (id, user_id, name, description, status, priority, category, project_type, resume_next_action, continuity_notes, last_worked_on, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $insProj = $db->prepare('INSERT INTO projects (id, user_id, name, description, status, priority, category, project_type, project_scope, client_name, resume_next_action, continuity_notes, last_worked_on, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
         foreach ($d['projects'] ?? [] as $row) {
             if (empty($row['id']) || empty($row['name'])) continue;
             $projectIds[(string)$row['id']] = true;
@@ -263,6 +263,7 @@ function restoreUserWorkspace(PDO $db, string $userId, array $payload): array
                 (string)$row['id'], $userId, (string)$row['name'], $row['description'] ?? null,
                 (string)($row['status'] ?? 'in_progress'), (string)($row['priority'] ?? 'medium'),
                 $row['category'] ?? null, (string)($row['project_type'] ?? 'software'),
+                (string)($row['project_scope'] ?? 'personal'), $row['client_name'] ?? null,
                 $row['resume_next_action'] ?? null, $row['continuity_notes'] ?? null,
                 $row['last_worked_on'] ?? null, $row['created_at'] ?? $now, $row['updated_at'] ?? $now,
             ]);

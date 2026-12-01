@@ -11,6 +11,10 @@ $userId = $user['id'];
 $db = Database::getInstance();
 
 $statusFilter = $_GET['status'] ?? 'all';
+$scopeFilter = $_GET['scope'] ?? 'all';
+if (!in_array($scopeFilter, ['all', 'personal', 'freelance', 'company'], true)) {
+    $scopeFilter = 'all';
+}
 $activeNav = 'projects';
 $pageTitle = 'Projects';
 
@@ -30,6 +34,10 @@ $params = [$userId];
 if ($statusFilter !== 'all') {
     $sql .= ' AND p.status = ?';
     $params[] = $statusFilter;
+}
+if ($scopeFilter !== 'all') {
+    $sql .= ' AND p.project_scope = ?';
+    $params[] = $scopeFilter;
 }
 
 $sql .= ' ORDER BY CASE WHEN p.status = "in_progress" THEN 0 ELSE 1 END, COALESCE(p.last_worked_on, p.updated_at) DESC';
@@ -58,23 +66,43 @@ require_once __DIR__ . '/includes/layout-start.php';
         </button>
     </div>
 
-    <!-- Status Filter Pills (Borderless) -->
-    <div class="flex items-center gap-1 p-1 rounded-2xl bg-white dark:bg-[#18181b] shadow-card overflow-x-auto self-start sm:self-auto">
-        <?php
-            $tabs = [
-                'all' => 'All projects',
-                'in_progress' => 'In progress',
-                'completed' => 'Completed',
-                'on_hold' => 'On hold'
-            ];
-        ?>
-        <?php foreach ($tabs as $key => $label): ?>
-            <?php $isActive = ($statusFilter === $key); ?>
-            <a href="projects.php?status=<?= $key ?>" 
-               class="px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all <?= $isActive ? 'bg-zinc-700 text-white dark:bg-zinc-200 dark:text-zinc-900 shadow-2xs' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' ?>">
-                <?= $label ?>
-            </a>
-        <?php endforeach; ?>
+    <!-- Scope & Status Filters (Borderless) -->
+    <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-1 p-1 rounded-2xl bg-white dark:bg-[#18181b] shadow-card overflow-x-auto">
+            <?php
+                $scopeTabs = [
+                    'all' => 'All',
+                    'personal' => 'My Own',
+                    'freelance' => 'Freelance',
+                    'company' => 'Company',
+                ];
+            ?>
+            <?php foreach ($scopeTabs as $sKey => $sLabel): ?>
+                <?php $isScopeActive = ($scopeFilter === $sKey); ?>
+                <a href="projects.php?scope=<?= $sKey ?>&status=<?= urlencode($statusFilter) ?>"
+                   class="px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all <?= $isScopeActive ? 'bg-zinc-700 text-white dark:bg-zinc-200 dark:text-zinc-900 shadow-2xs' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' ?>">
+                    <?= $sLabel ?>
+                </a>
+            <?php endforeach; ?>
+        </div>
+
+        <div class="flex items-center gap-1 p-1 rounded-2xl bg-white dark:bg-[#18181b] shadow-card overflow-x-auto">
+            <?php
+                $tabs = [
+                    'all' => 'All statuses',
+                    'in_progress' => 'In progress',
+                    'completed' => 'Completed',
+                    'on_hold' => 'On hold'
+                ];
+            ?>
+            <?php foreach ($tabs as $key => $label): ?>
+                <?php $isActive = ($statusFilter === $key); ?>
+                <a href="projects.php?scope=<?= urlencode($scopeFilter) ?>&status=<?= $key ?>"
+                   class="px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all <?= $isActive ? 'bg-zinc-700 text-white dark:bg-zinc-200 dark:text-zinc-900 shadow-2xs' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' ?>">
+                    <?= $label ?>
+                </a>
+            <?php endforeach; ?>
+        </div>
     </div>
 
     <!-- Projects Grid (Borderless Cards) -->
@@ -105,6 +133,19 @@ require_once __DIR__ . '/includes/layout-start.php';
                         <!-- Top meta -->
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-1.5 flex-wrap">
+                                <?php
+                                    $pScope = $project['project_scope'] ?? 'personal';
+                                    $scopeLabels = ['personal' => 'Own', 'freelance' => 'Freelance', 'company' => 'Company'];
+                                    $scopeBadgeClass = $pScope === 'freelance'
+                                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                        : ($pScope === 'company'
+                                            ? 'bg-zinc-200/80 dark:bg-zinc-700/70 text-zinc-700 dark:text-zinc-200'
+                                            : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400');
+                                    $scopeDisplay = ($scopeLabels[$pScope] ?? 'Own') . (!empty($project['client_name']) ? ' · ' . $project['client_name'] : '');
+                                ?>
+                                <span class="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full <?= $scopeBadgeClass ?>">
+                                    <?= e($scopeDisplay) ?>
+                                </span>
                                 <span class="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full <?= $project['status'] === 'in_progress' ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400' : ($project['status'] === 'completed' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500') ?>">
                                     <?= str_replace('_', ' ', e($project['status'])) ?>
                                 </span>
@@ -203,6 +244,21 @@ require_once __DIR__ . '/includes/layout-start.php';
             <div>
                 <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Project name</label>
                 <input type="text" name="name" required placeholder="e.g. Website API Redesign" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-zinc-100 rounded-xl px-3 py-2 border-0 focus:outline-none focus:bg-zinc-100 dark:focus:bg-[#202023] transition-colors">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Ownership</label>
+                    <select name="project_scope" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-800 dark:text-zinc-100 rounded-xl px-3 py-2 border-0 focus:outline-none">
+                        <option value="personal" <?= $scopeFilter === 'personal' ? 'selected' : '' ?>>My Own Project</option>
+                        <option value="freelance" <?= $scopeFilter === 'freelance' ? 'selected' : '' ?>>Freelance / Client</option>
+                        <option value="company" <?= $scopeFilter === 'company' ? 'selected' : '' ?>>Company / Work</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Client / Company (opt)</label>
+                    <input type="text" name="client_name" placeholder="e.g. Acme Corp, Upwork" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-800 dark:text-zinc-100 rounded-xl px-3 py-2 border-0 focus:outline-none">
+                </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
