@@ -145,7 +145,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                 </a>
             <?php endif; ?>
             <?php if (!empty($userFeatures['projects'])): ?>
-                <button type="button" onclick="openLogSessionModal(<?= $primaryProject ? "'" . e($primaryProject['id']) . "'" : 'null' ?>)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs active:scale-[0.98] cursor-pointer">
+                <button type="button" onclick="openLogSessionModal(<?= $primaryProject ? "'" . e($primaryProject['id']) . "'" : 'null' ?>)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs active:scale-[0.98] cursor-pointer">
                     <i data-lucide="history" class="w-3.5 h-3.5"></i>
                     <span>Log session</span>
                 </button>
@@ -188,7 +188,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                     <?php foreach ($activeProjects as $p): ?>
                         <?php $isSelected = ($p['id'] === $primaryProject['id']); ?>
                         <a href="index.php?project_id=<?= urlencode($p['id']) ?>" 
-                           class="px-2.5 py-1 rounded-lg text-xs transition-all flex items-center gap-1.5 shrink-0 <?= $isSelected ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 font-medium' : 'bg-zinc-100/70 dark:bg-zinc-800/40 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400' ?>">
+                           class="px-2.5 py-1 rounded-lg text-xs transition-all flex items-center gap-1.5 shrink-0 <?= $isSelected ? 'bg-zinc-700 text-white dark:bg-zinc-200 dark:text-zinc-900 font-medium' : 'bg-zinc-100/70 dark:bg-zinc-800/40 hover:bg-zinc-100 dark:hover:bg-zinc-600 text-zinc-600 dark:text-zinc-400' ?>">
                             <span class="w-1.5 h-1.5 rounded-full <?= $isSelected ? 'bg-emerald-400' : 'bg-zinc-400' ?>"></span>
                             <span><?= e($p['name']) ?></span>
                         </a>
@@ -263,7 +263,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                 <div class="relative flex-1">
                     <input type="text" name="title" required placeholder="Add a task for today..." class="w-full pl-3.5 pr-3 py-2 rounded-xl bg-zinc-100/70 dark:bg-[#202023] text-zinc-900 dark:text-zinc-100 text-xs placeholder:text-zinc-400 focus:outline-none focus:bg-zinc-100 dark:focus:bg-[#202023] transition-colors border-0">
                 </div>
-                <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer">
+                <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs cursor-pointer">
                     Add
                 </button>
             </form>
@@ -282,7 +282,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                                     <?= csrfField() ?>
                                     <input type="hidden" name="id" value="<?= e($todo['id']) ?>">
                                     <input type="hidden" name="completed" value="<?= $todo['completed'] ? '0' : '1' ?>">
-                                    <button type="submit" class="w-4 h-4 rounded-md flex items-center justify-center transition cursor-pointer active:scale-90 <?= $todo['completed'] ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900' : 'border border-zinc-300 dark:border-zinc-600 hover:border-zinc-500' ?>">
+                                    <button type="submit" class="w-4 h-4 rounded-md flex items-center justify-center transition cursor-pointer active:scale-90 <?= $todo['completed'] ? 'bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900' : 'border border-zinc-300 dark:border-zinc-600 hover:border-zinc-500' ?>">
                                         <?php if ($todo['completed']): ?>
                                             <i data-lucide="check" class="w-2.5 h-2.5"></i>
                                         <?php endif; ?>
@@ -436,7 +436,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                             </div>
                         </div>
                         <div class="w-full bg-zinc-200 dark:bg-zinc-700 h-1 rounded-full overflow-hidden">
-                            <div class="bg-zinc-900 dark:bg-white h-1 rounded-full transition-all" style="width: <?= $percentage ?>%"></div>
+                            <div class="bg-zinc-700 dark:bg-zinc-200 h-1 rounded-full transition-all" style="width: <?= $percentage ?>%"></div>
                         </div>
                     </div>
                 <?php else: ?>
@@ -471,7 +471,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                                     $metricText = trim($c . ' / ' . $t . ' ' . ($g['unit'] ?? ''));
                                 }
                             ?>
-                            <a href="goals.php" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-50 dark:bg-[#202023] hover:bg-zinc-100 dark:hover:bg-zinc-800 transition text-xs">
+                            <a href="goals.php" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-50 dark:bg-[#202023] hover:bg-zinc-100 dark:hover:bg-zinc-600 transition text-xs">
                                 <div class="flex items-center gap-2 min-w-0">
                                     <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wider bg-zinc-200/70 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 shrink-0">
                                         <?= $g['horizon'] === 'long' ? 'Long' : 'Short' ?>
@@ -503,7 +503,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                 <form action="actions.php?action=create_idea" method="POST" class="flex items-center gap-1.5">
                     <?= csrfField() ?>
                     <input type="text" name="title" required placeholder="Jot a quick idea..." class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-zinc-100/70 dark:bg-[#202023] text-zinc-900 dark:text-zinc-100 text-xs placeholder:text-zinc-400 focus:outline-none border-0">
-                    <button type="submit" class="px-2.5 py-1.5 rounded-xl text-[11px] font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 transition cursor-pointer shrink-0">
+                    <button type="submit" class="px-2.5 py-1.5 rounded-xl text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 transition cursor-pointer shrink-0">
                         Save
                     </button>
                 </form>

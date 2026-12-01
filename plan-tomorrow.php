@@ -94,7 +94,7 @@ require_once __DIR__ . '/includes/layout-start.php';
             </p>
         </div>
         <div class="flex items-center gap-2">
-            <a href="index.php" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer flex items-center gap-1.5">
+            <a href="index.php" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs cursor-pointer flex items-center gap-1.5">
                 <span>Done planning</span>
                 <i data-lucide="check" class="w-3.5 h-3.5"></i>
             </a>
@@ -147,7 +147,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                                             <input type="hidden" name="priority" value="high">
                                             <input type="hidden" name="project_id" value="<?= e($p['id']) ?>">
                                             <input type="hidden" name="redirect_to" value="plan-tomorrow.php">
-                                            <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-2xs cursor-pointer">
+                                            <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-2xs cursor-pointer">
                                                 <i data-lucide="plus" class="w-3 h-3"></i>
                                                 <span>Add</span>
                                             </button>
@@ -210,7 +210,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                                     <input type="hidden" name="target_date" value="<?= $tomorrow ?>">
                                     <input type="hidden" name="priority" value="medium">
                                     <input type="hidden" name="redirect_to" value="plan-tomorrow.php">
-                                    <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-2xs cursor-pointer">
+                                    <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-2xs cursor-pointer">
                                         <i data-lucide="plus" class="w-3 h-3"></i>
                                         <span>Add</span>
                                     </button>
@@ -246,7 +246,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                                     <input type="hidden" name="target_date" value="<?= $tomorrow ?>">
                                     <input type="hidden" name="priority" value="medium">
                                     <input type="hidden" name="redirect_to" value="plan-tomorrow.php">
-                                    <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-2xs cursor-pointer">
+                                    <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-2xs cursor-pointer">
                                         <i data-lucide="plus" class="w-3 h-3"></i>
                                         <span>Add</span>
                                     </button>
@@ -278,7 +278,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                     <input type="hidden" name="redirect_to" value="plan-tomorrow.php">
                     <div class="flex items-center gap-2">
                         <input type="text" name="title" required placeholder="+ Custom item for tomorrow..." class="flex-1 px-3.5 py-2 rounded-xl border-0 bg-zinc-100/70 dark:bg-[#202023] text-zinc-900 dark:text-zinc-100 text-xs focus:outline-none focus:bg-zinc-100 dark:focus:bg-[#202023] transition-colors">
-                        <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer">
+                        <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs cursor-pointer">
                             Add
                         </button>
                     </div>
@@ -327,7 +327,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                 <!-- Footer Summary -->
                 <div class="pt-3 border-t border-zinc-100 dark:border-zinc-800/60 flex items-center justify-between">
                     <span class="text-xs text-zinc-400">All set for tomorrow?</span>
-                    <a href="index.php" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer">
+                    <a href="index.php" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs cursor-pointer">
                         Confirm &amp; relax
                     </a>
                 </div>

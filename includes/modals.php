@@ -24,7 +24,7 @@ if (!empty($user['id'])) {
                 <i data-lucide="check-square" class="w-4 h-4 text-zinc-700 dark:text-zinc-300"></i>
                 <h3 class="text-xs sm:text-sm font-semibold text-zinc-900 dark:text-white">Create new task</h3>
             </div>
-            <button type="button" onclick="closeQuickTodoModal()" class="w-6 h-6 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center cursor-pointer transition active:scale-95 touch-manipulation">
+            <button type="button" onclick="closeQuickTodoModal()" class="w-6 h-6 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-600 flex items-center justify-center cursor-pointer transition active:scale-95 touch-manipulation">
                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
             </button>
         </div>
@@ -72,10 +72,10 @@ if (!empty($user['id'])) {
             </div>
 
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800/80">
-                <button type="button" onclick="closeQuickTodoModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer">
+                <button type="button" onclick="closeQuickTodoModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-600 transition cursor-pointer">
                     Cancel
                 </button>
-                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-sm cursor-pointer active:scale-95">
+                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-sm cursor-pointer active:scale-95">
                     Create task
                 </button>
             </div>
@@ -92,7 +92,7 @@ if (!empty($user['id'])) {
                 <i data-lucide="history" class="w-4 h-4 text-zinc-700 dark:text-zinc-300"></i>
                 <h3 class="text-xs sm:text-sm font-semibold text-zinc-900 dark:text-white">Log work session</h3>
             </div>
-            <button type="button" onclick="closeLogSessionModal()" class="w-6 h-6 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center cursor-pointer transition active:scale-95 touch-manipulation">
+            <button type="button" onclick="closeLogSessionModal()" class="w-6 h-6 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-600 flex items-center justify-center cursor-pointer transition active:scale-95 touch-manipulation">
                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
             </button>
         </div>
@@ -133,10 +133,10 @@ if (!empty($user['id'])) {
             </div>
 
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800/80">
-                <button type="button" onclick="closeLogSessionModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer">
+                <button type="button" onclick="closeLogSessionModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-600 transition cursor-pointer">
                     Cancel
                 </button>
-                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-sm cursor-pointer active:scale-95">
+                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-sm cursor-pointer active:scale-95">
                     Save session
                 </button>
             </div>

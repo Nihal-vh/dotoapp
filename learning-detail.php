@@ -60,7 +60,7 @@ require_once __DIR__ . '/includes/layout-start.php';
             <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
             <span>Roadmaps</span>
         </a>
-        <button type="button" onclick="openAddTopicModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer">
+        <button type="button" onclick="openAddTopicModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs cursor-pointer">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
             <span>Add topic</span>
         </button>
@@ -92,7 +92,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                 <div class="text-[10px] text-zinc-400">Resources done</div>
                 <div class="text-base font-semibold font-mono text-zinc-900 dark:text-white"><?= $completedResources ?> / <?= $totalResources ?></div>
                 <div class="w-full bg-zinc-200 dark:bg-zinc-700 h-1.5 rounded-full overflow-hidden">
-                    <div class="bg-zinc-900 dark:bg-white h-1.5 rounded-full" style="width: <?= $completionRate ?>%"></div>
+                    <div class="bg-zinc-700 dark:bg-zinc-200 h-1.5 rounded-full" style="width: <?= $completionRate ?>%"></div>
                 </div>
             </div>
         </div>
@@ -105,7 +105,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                 <div class="text-xs text-zinc-400">
                     No modules or topics defined yet. Add the first core concept or study module.
                 </div>
-                <button type="button" onclick="openAddTopicModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 cursor-pointer">
+                <button type="button" onclick="openAddTopicModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 cursor-pointer">
                     Add topic
                 </button>
             </div>
@@ -121,7 +121,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                                     <input type="hidden" name="id" value="<?= e($topic['id']) ?>">
                                     <input type="hidden" name="completed" value="<?= $topic['completed'] ? '0' : '1' ?>">
                                     <input type="hidden" name="redirect_to" value="learning-detail.php?id=<?= urlencode($learningId) ?>">
-                                    <button type="submit" class="w-4 h-4 rounded-md flex items-center justify-center transition cursor-pointer active:scale-90 <?= $topic['completed'] ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900' : 'border border-zinc-300 dark:border-zinc-600 hover:border-zinc-500' ?>">
+                                    <button type="submit" class="w-4 h-4 rounded-md flex items-center justify-center transition cursor-pointer active:scale-90 <?= $topic['completed'] ? 'bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900' : 'border border-zinc-300 dark:border-zinc-600 hover:border-zinc-500' ?>">
                                         <?php if ($topic['completed']): ?>
                                             <i data-lucide="check" class="w-2.5 h-2.5"></i>
                                         <?php endif; ?>
@@ -160,7 +160,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                                                 <input type="hidden" name="completed" value="<?= $res['completed'] ? '0' : '1' ?>">
                                                 <input type="hidden" name="last_timestamp_seconds" value="<?= $res['last_timestamp_seconds'] ?>">
                                                 <input type="hidden" name="redirect_to" value="learning-detail.php?id=<?= urlencode($learningId) ?>">
-                                                <button type="submit" class="w-4 h-4 rounded-md flex items-center justify-center transition cursor-pointer active:scale-90 <?= $res['completed'] ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900' : 'border border-zinc-300 dark:border-zinc-600 hover:border-zinc-500' ?>">
+                                                <button type="submit" class="w-4 h-4 rounded-md flex items-center justify-center transition cursor-pointer active:scale-90 <?= $res['completed'] ? 'bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900' : 'border border-zinc-300 dark:border-zinc-600 hover:border-zinc-500' ?>">
                                                     <?php if ($res['completed']): ?>
                                                         <i data-lucide="check" class="w-2.5 h-2.5"></i>
                                                     <?php endif; ?>
@@ -237,7 +237,7 @@ require_once __DIR__ . '/includes/layout-start.php';
 
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800/60">
                 <button type="button" onclick="closeAddTopicModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 cursor-pointer">Cancel</button>
-                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-xs cursor-pointer">Add topic</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 shadow-xs cursor-pointer">Add topic</button>
             </div>
         </form>
     </div>
@@ -283,7 +283,7 @@ require_once __DIR__ . '/includes/layout-start.php';
 
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800/60">
                 <button type="button" onclick="closeAddResourceModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 cursor-pointer">Cancel</button>
-                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-xs cursor-pointer">Add resource</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 shadow-xs cursor-pointer">Add resource</button>
             </div>
         </form>
     </div>

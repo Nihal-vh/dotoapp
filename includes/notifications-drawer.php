@@ -29,7 +29,7 @@ $notifItems = $notificationsData['items'] ?? [];
                     <p class="text-[11px] text-zinc-400">Overdue tasks, today's schedule &amp; continuity nudges</p>
                 </div>
             </div>
-            <button type="button" onclick="closeNotificationsDrawer()" class="w-7 h-7 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center cursor-pointer transition">
+            <button type="button" onclick="closeNotificationsDrawer()" class="w-7 h-7 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-600 flex items-center justify-center cursor-pointer transition">
                 <i data-lucide="x" class="w-4 h-4"></i>
             </button>
         </div>
@@ -40,7 +40,7 @@ $notifItems = $notificationsData['items'] ?? [];
                 <i data-lucide="monitor" class="w-3.5 h-3.5 text-zinc-400"></i>
                 <span class="text-[11px] text-zinc-600 dark:text-zinc-400" id="desktop-perm-status">Browser alerts</span>
             </div>
-            <button type="button" onclick="requestDesktopNotificationPermission()" id="desktop-perm-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition cursor-pointer shadow-xs">
+            <button type="button" onclick="requestDesktopNotificationPermission()" id="desktop-perm-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer shadow-xs">
                 Enable desktop alerts
             </button>
         </div>
@@ -116,7 +116,7 @@ $notifItems = $notificationsData['items'] ?? [];
                                     <input type="hidden" name="id" value="<?= e($item['todo_id']) ?>">
                                     <input type="hidden" name="completed" value="1">
                                     <input type="hidden" name="redirect_to" value="<?= e($_SERVER['REQUEST_URI'] ?? 'index.php') ?>">
-                                    <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition cursor-pointer flex items-center gap-1 shadow-2xs">
+                                    <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer flex items-center gap-1 shadow-2xs">
                                         <i data-lucide="check" class="w-3 h-3"></i>
                                         <span>Complete</span>
                                     </button>
@@ -127,13 +127,13 @@ $notifItems = $notificationsData['items'] ?? [];
                                     <?= csrfField() ?>
                                     <input type="hidden" name="id" value="<?= e($item['reminder_id']) ?>">
                                     <input type="hidden" name="redirect_to" value="<?= e($_SERVER['REQUEST_URI'] ?? 'index.php') ?>">
-                                    <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-800 transition cursor-pointer">
+                                    <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-600 transition cursor-pointer">
                                         Dismiss
                                     </button>
                                 </form>
 
                             <?php elseif (!empty($item['action_url'])): ?>
-                                <a href="<?= e($item['action_url']) ?>" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition cursor-pointer shadow-xs">
+                                <a href="<?= e($item['action_url']) ?>" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer shadow-xs">
                                     Open &rarr;
                                 </a>
                             <?php endif; ?>
@@ -164,7 +164,7 @@ $notifItems = $notificationsData['items'] ?? [];
 
                     <div class="flex items-center gap-2">
                         <input type="datetime-local" name="remind_at" required value="<?= date('Y-m-d\TH:i', strtotime('+1 hour')) ?>" class="flex-1 bg-white dark:bg-[#18181b] text-xs font-mono text-zinc-800 dark:text-zinc-100 rounded-xl px-2.5 py-1.5 border-0 focus:outline-none">
-                        <button type="submit" class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 shadow-xs cursor-pointer shrink-0">
+                        <button type="submit" class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 shadow-xs cursor-pointer shrink-0">
                             Set reminder
                         </button>
                     </div>
@@ -279,7 +279,7 @@ $notifItems = $notificationsData['items'] ?? [];
                         <input type="hidden" name="id" value="${escapeNotifHtml(item.todo_id)}">
                         <input type="hidden" name="completed" value="1">
                         <input type="hidden" name="redirect_to" value="${escapeNotifHtml(redirectVal)}">
-                        <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition cursor-pointer flex items-center gap-1 shadow-2xs">
+                        <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer flex items-center gap-1 shadow-2xs">
                             <i data-lucide="check" class="w-3 h-3"></i>
                             <span>Complete</span>
                         </button>
@@ -291,14 +291,14 @@ $notifItems = $notificationsData['items'] ?? [];
                         <input type="hidden" name="csrf_token" value="${escapeNotifHtml(csrf)}">
                         <input type="hidden" name="id" value="${escapeNotifHtml(item.reminder_id)}">
                         <input type="hidden" name="redirect_to" value="${escapeNotifHtml(redirectVal)}">
-                        <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-800 transition cursor-pointer">
+                        <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-600 transition cursor-pointer">
                             Dismiss
                         </button>
                     </form>
                 `;
             } else if (item.action_url) {
                 actionsHtml = `
-                    <a href="${escapeNotifHtml(item.action_url)}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition cursor-pointer shadow-xs">
+                    <a href="${escapeNotifHtml(item.action_url)}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer shadow-xs">
                         Open &rarr;
                     </a>
                 `;
@@ -371,7 +371,7 @@ $notifItems = $notificationsData['items'] ?? [];
         if (Notification.permission === 'granted') {
             if (btn) {
                 btn.innerText = 'Active';
-                btn.classList.remove('bg-zinc-900', 'dark:bg-white', 'text-white', 'dark:text-zinc-900');
+                btn.classList.remove('bg-zinc-700', 'dark:bg-zinc-200', 'text-white', 'dark:text-zinc-900');
                 btn.classList.add('bg-emerald-100', 'text-emerald-700', 'dark:bg-emerald-950/60', 'dark:text-emerald-300');
                 btn.disabled = true;
             }

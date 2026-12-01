@@ -29,7 +29,7 @@ require_once __DIR__ . '/includes/header.php';
     <div class="sm:mx-auto sm:w-full sm:max-w-md px-4">
         <!-- Logo -->
         <div class="flex justify-center mb-3">
-            <div class="w-10 h-10 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center shadow-md p-2">
+            <div class="w-10 h-10 rounded-2xl bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-950 flex items-center justify-center shadow-md p-2">
                 <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M4 12C4 7.58172 7.58172 4 12 4C16.4183 4 20 7.58172 20 12C20 16.4183 16.4183 20 12 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
                     <path d="M12 8L16 12L12 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -73,7 +73,7 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
 
                 <div class="pt-1.5">
-                    <button type="submit" class="w-full py-2 px-3 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-sm active:scale-[0.98] touch-manipulation cursor-pointer flex items-center justify-center gap-1.5">
+                    <button type="submit" class="w-full py-2 px-3 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-950 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-sm active:scale-[0.98] touch-manipulation cursor-pointer flex items-center justify-center gap-1.5">
                         <span>Sign in</span>
                         <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                     </button>

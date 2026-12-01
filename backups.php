@@ -365,7 +365,7 @@ require_once __DIR__ . '/includes/layout-start.php';
             </p>
         </div>
 
-        <a href="backups.php?download=1" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs active:scale-95 shrink-0">
+        <a href="backups.php?download=1" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs active:scale-95 shrink-0">
             <i data-lucide="download" class="w-3.5 h-3.5"></i>
             <span>Download Full JSON</span>
         </a>
@@ -428,7 +428,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                         <form method="POST" action="backups.php">
                             <?= csrfField() ?>
                             <input type="hidden" name="op" value="backup_gdrive_now">
-                            <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 cursor-pointer transition">
+                            <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 cursor-pointer transition">
                                 Back Up Now
                             </button>
                         </form>
@@ -489,7 +489,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                     </ol>
                     <div class="flex items-center gap-1.5">
                         <input type="text" readonly value="<?= e($redirectUri) ?>" id="gdrive-redirect-uri" class="flex-1 min-w-0 rounded-lg bg-white dark:bg-[#18181b] px-2.5 py-1.5 text-[11px] font-mono text-zinc-700 dark:text-zinc-300 border-0">
-                        <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('gdrive-redirect-uri').value); if(window.showToast) window.showToast('Redirect URI copied', 'success');" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 cursor-pointer shrink-0">
+                        <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('gdrive-redirect-uri').value); if(window.showToast) window.showToast('Redirect URI copied', 'success');" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 cursor-pointer shrink-0">
                             Copy
                         </button>
                     </div>
@@ -516,7 +516,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                         <form method="POST" action="backups.php">
                             <?= csrfField() ?>
                             <input type="hidden" name="op" value="connect_gdrive">
-                            <button type="submit" class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 cursor-pointer transition">
+                            <button type="submit" class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 cursor-pointer transition">
                                 <?= $gdriveConnected ? 'Reconnect Google Drive' : 'Authorize & Connect Google Drive' ?>
                             </button>
                         </form>
@@ -558,7 +558,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                         <form method="POST" action="backups.php">
                             <?= csrfField() ?>
                             <input type="hidden" name="op" value="backup_github_now">
-                            <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 cursor-pointer transition">
+                            <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 cursor-pointer transition">
                                 Back Up Now
                             </button>
                         </form>
@@ -570,7 +570,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                                 <?= csrfField() ?>
                                 <input type="hidden" name="op" value="restore_github">
                                 <input type="hidden" name="confirm_replace" value="1">
-                                <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-[#18181b] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
+                                <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-[#18181b] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-600 cursor-pointer">
                                     Restore from Gist
                                 </button>
                             </form>
@@ -594,7 +594,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                 </div>
                 <div class="flex items-center gap-2">
                     <input type="password" name="github_token" required placeholder="<?= $githubConnected ? 'Paste new token to replace...' : 'ghp_...' ?>" class="flex-1 min-w-0 rounded-xl bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-mono text-zinc-900 dark:text-white border-0 focus:outline-none">
-                    <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 cursor-pointer shrink-0">
+                    <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 cursor-pointer shrink-0">
                         Save Token
                     </button>
                 </div>
@@ -616,13 +616,13 @@ require_once __DIR__ . '/includes/layout-start.php';
                 <input type="hidden" name="op" value="upload_restore">
                 <div>
                     <label class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Restore from downloaded .json file</label>
-                    <input type="file" name="backup_file" accept=".json,application/json" required class="block w-full text-xs text-zinc-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-zinc-900 file:text-white dark:file:bg-white dark:file:text-zinc-900 cursor-pointer">
+                    <input type="file" name="backup_file" accept=".json,application/json" required class="block w-full text-xs text-zinc-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-zinc-700 file:text-white dark:file:bg-zinc-200 dark:file:text-zinc-900 cursor-pointer">
                 </div>
                 <label class="flex items-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-400 cursor-pointer">
                     <input type="checkbox" name="confirm_replace" value="1" required class="rounded">
                     <span>Replace my current workspace data with this backup file</span>
                 </label>
-                <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 cursor-pointer transition">
+                <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 cursor-pointer transition">
                     Import &amp; Restore
                 </button>
             </form>
@@ -657,7 +657,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                                     <input type="hidden" name="op" value="restore_local_snapshot">
                                     <input type="hidden" name="snapshot_name" value="<?= e($snap['name']) ?>">
                                     <input type="hidden" name="confirm_replace" value="1">
-                                    <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 cursor-pointer">
+                                    <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 cursor-pointer">
                                         Restore
                                     </button>
                                 </form>
@@ -683,7 +683,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                     <div class="text-[11px] font-medium text-zinc-500">Hostinger Cron Command (once a day)</div>
                     <div class="flex items-center gap-1.5">
                         <input type="text" readonly id="cron-cmd-input" value='curl -fsS "<?= e($cronUrl) ?>" > /dev/null' class="flex-1 min-w-0 rounded-lg bg-white dark:bg-[#18181b] px-2.5 py-1.5 text-[11px] font-mono text-zinc-700 dark:text-zinc-300 border-0">
-                        <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('cron-cmd-input').value); if(window.showToast) window.showToast('Cron command copied', 'success');" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 cursor-pointer shrink-0">
+                        <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('cron-cmd-input').value); if(window.showToast) window.showToast('Cron command copied', 'success');" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 cursor-pointer shrink-0">
                             Copy
                         </button>
                     </div>
@@ -708,7 +708,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                 <form method="POST" action="backups.php">
                     <?= csrfField() ?>
                     <input type="hidden" name="op" value="generate_cron_key">
-                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 cursor-pointer transition">
+                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 cursor-pointer transition">
                         Generate Auto-Backup Cron URL
                     </button>
                 </form>

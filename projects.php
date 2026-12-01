@@ -52,7 +52,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                 Manage milestones, track continuity pointers, and log focused work sessions.
             </p>
         </div>
-        <button type="button" onclick="openCreateProjectModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer">
+        <button type="button" onclick="openCreateProjectModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs cursor-pointer">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
             <span>New project</span>
         </button>
@@ -71,7 +71,7 @@ require_once __DIR__ . '/includes/layout-start.php';
         <?php foreach ($tabs as $key => $label): ?>
             <?php $isActive = ($statusFilter === $key); ?>
             <a href="projects.php?status=<?= $key ?>" 
-               class="px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all <?= $isActive ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-2xs' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' ?>">
+               class="px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all <?= $isActive ? 'bg-zinc-700 text-white dark:bg-zinc-200 dark:text-zinc-900 shadow-2xs' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' ?>">
                 <?= $label ?>
             </a>
         <?php endforeach; ?>
@@ -87,7 +87,7 @@ require_once __DIR__ . '/includes/layout-start.php';
             <p class="text-xs text-zinc-400 max-w-sm mx-auto">
                 <?= $statusFilter === 'all' ? 'Create your first project to organize milestone goals.' : 'No projects found with status "' . e($statusFilter) . '".' ?>
             </p>
-            <button type="button" onclick="openCreateProjectModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer">
+            <button type="button" onclick="openCreateProjectModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs cursor-pointer">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                 <span>Create project</span>
             </button>
@@ -156,7 +156,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                                 <span class="font-semibold text-zinc-700 dark:text-zinc-300"><?= $pct ?>%</span>
                             </div>
                             <div class="w-full bg-zinc-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
-                                <div class="bg-zinc-900 dark:bg-white h-1.5 rounded-full transition-all" style="width: <?= $pct ?>%"></div>
+                                <div class="bg-zinc-700 dark:bg-zinc-200 h-1.5 rounded-full transition-all" style="width: <?= $pct ?>%"></div>
                             </div>
                         </div>
 
@@ -175,7 +175,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                             <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
                         </a>
 
-                        <button type="button" onclick="openLogSessionModal('<?= e($project['id']) ?>')" class="w-7 h-7 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center transition-colors cursor-pointer" title="Log session">
+                        <button type="button" onclick="openLogSessionModal('<?= e($project['id']) ?>')" class="w-7 h-7 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-600 flex items-center justify-center transition-colors cursor-pointer" title="Log session">
                             <i data-lucide="history" class="w-3.5 h-3.5"></i>
                         </button>
                     </div>
@@ -240,10 +240,10 @@ require_once __DIR__ . '/includes/layout-start.php';
             </div>
 
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800/60">
-                <button type="button" onclick="closeCreateProjectModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer">
+                <button type="button" onclick="closeCreateProjectModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-600 transition cursor-pointer">
                     Cancel
                 </button>
-                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer">
+                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs cursor-pointer">
                     Create project
                 </button>
             </div>

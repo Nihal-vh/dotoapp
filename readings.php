@@ -42,7 +42,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                 Track books, whitepapers, and articles with exact page bookmarks and next reading goals.
             </p>
         </div>
-        <button type="button" onclick="document.getElementById('new-reading-modal').classList.remove('hidden')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer">
+        <button type="button" onclick="document.getElementById('new-reading-modal').classList.remove('hidden')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs cursor-pointer">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
             <span>Add reading</span>
         </button>
@@ -59,7 +59,7 @@ require_once __DIR__ . '/includes/layout-start.php';
             foreach ($tabs as $k => $lbl):
                 $isActive = ($statusFilter === $k);
         ?>
-            <a href="readings.php?status=<?= $k ?>" class="px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all <?= $isActive ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-2xs' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' ?>">
+            <a href="readings.php?status=<?= $k ?>" class="px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all <?= $isActive ? 'bg-zinc-700 text-white dark:bg-zinc-200 dark:text-zinc-900 shadow-2xs' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' ?>">
                 <?= $lbl ?>
             </a>
         <?php endforeach; ?>
@@ -75,7 +75,7 @@ require_once __DIR__ . '/includes/layout-start.php';
             <p class="text-xs text-zinc-400 max-w-sm mx-auto">
                 Add a book or paper to track your reading progress and set targets.
             </p>
-            <button type="button" onclick="document.getElementById('new-reading-modal').classList.remove('hidden')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 cursor-pointer">
+            <button type="button" onclick="document.getElementById('new-reading-modal').classList.remove('hidden')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 cursor-pointer">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                 <span>Add reading</span>
             </button>
@@ -166,7 +166,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                 <span id="info-book-pct" class="font-semibold text-zinc-700 dark:text-zinc-300"></span>
             </div>
             <div class="w-full bg-zinc-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
-                <div id="info-book-bar" class="bg-zinc-900 dark:bg-white h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                <div id="info-book-bar" class="bg-zinc-700 dark:bg-zinc-200 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
             </div>
         </div>
 
@@ -190,13 +190,13 @@ require_once __DIR__ . '/includes/layout-start.php';
 
                 <label for="info-update-page" class="text-xs text-zinc-400">Page:</label>
                 <input type="number" name="current_page" id="info-update-page" min="0" class="w-20 px-2.5 py-1.5 rounded-xl border-0 bg-zinc-100/70 dark:bg-[#202023] font-mono text-xs text-center text-zinc-900 dark:text-white focus:outline-none">
-                <button type="submit" class="px-3.5 py-1.5 rounded-xl font-medium text-xs bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 shadow-xs cursor-pointer">
+                <button type="submit" class="px-3.5 py-1.5 rounded-xl font-medium text-xs bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 shadow-xs cursor-pointer">
                     Update
                 </button>
             </form>
 
             <div class="flex items-center gap-1">
-                <button type="button" id="info-edit-btn" class="w-8 h-8 rounded-xl text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center cursor-pointer transition" title="Edit details">
+                <button type="button" id="info-edit-btn" class="w-8 h-8 rounded-xl text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-600 flex items-center justify-center cursor-pointer transition" title="Edit details">
                     <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                 </button>
                 <form action="actions.php?action=delete_reading" method="POST" onsubmit="return confirm('Remove this reading item?');" class="inline">
@@ -291,7 +291,7 @@ require_once __DIR__ . '/includes/layout-start.php';
 
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800/60">
                 <button type="button" onclick="document.getElementById('new-reading-modal').classList.add('hidden')" class="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 cursor-pointer">Cancel</button>
-                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-xs cursor-pointer">Add book</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 shadow-xs cursor-pointer">Add book</button>
             </div>
         </form>
     </div>
@@ -377,7 +377,7 @@ require_once __DIR__ . '/includes/layout-start.php';
 
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800/60">
                 <button type="button" onclick="closeEditReadingModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 cursor-pointer">Cancel</button>
-                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-xs cursor-pointer">Save changes</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 shadow-xs cursor-pointer">Save changes</button>
             </div>
         </form>
     </div>

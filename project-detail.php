@@ -82,7 +82,7 @@ require_once __DIR__ . '/includes/layout-start.php';
             <button type="button" onclick="openEditProjectModal()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-[#18181b] shadow-card text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition cursor-pointer">
                 Edit project
             </button>
-            <button type="button" onclick="openLogSessionModal('<?= e($project['id']) ?>')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer">
+            <button type="button" onclick="openLogSessionModal('<?= e($project['id']) ?>')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs cursor-pointer">
                 <i data-lucide="history" class="w-3.5 h-3.5"></i>
                 <span>Log session</span>
             </button>
@@ -122,7 +122,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                 <div class="text-[10px] text-zinc-400">Progress</div>
                 <div class="text-base font-semibold font-mono text-zinc-900 dark:text-white"><?= $completedTasksCount ?> / <?= $totalTasksCount ?></div>
                 <div class="w-full bg-zinc-200 dark:bg-zinc-700 h-1.5 rounded-full overflow-hidden">
-                    <div class="bg-zinc-900 dark:bg-white h-1.5 rounded-full" style="width: <?= $completionRate ?>%"></div>
+                    <div class="bg-zinc-700 dark:bg-zinc-200 h-1.5 rounded-full" style="width: <?= $completionRate ?>%"></div>
                 </div>
             </div>
         </div>
@@ -239,7 +239,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                     <option value="ordered">Ordered</option>
                     <option value="collected">Collected</option>
                 </select>
-                <button type="submit" class="sm:col-span-2 px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 cursor-pointer">
+                <button type="submit" class="sm:col-span-2 px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 cursor-pointer">
                     Add part
                 </button>
             </form>
@@ -273,7 +273,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                 <div class="text-xs text-zinc-400">
                     No milestones defined yet. Break this project down into target phases.
                 </div>
-                <button type="button" onclick="openAddMilestoneModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 cursor-pointer">
+                <button type="button" onclick="openAddMilestoneModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 cursor-pointer">
                     Create first milestone
                 </button>
             </div>
@@ -320,7 +320,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                                             <input type="hidden" name="id" value="<?= e($task['id']) ?>">
                                             <input type="hidden" name="completed" value="<?= $task['completed'] ? '0' : '1' ?>">
                                             <input type="hidden" name="redirect_to" value="project-detail.php?id=<?= urlencode($projectId) ?>">
-                                            <button type="submit" class="w-4 h-4 rounded-md flex items-center justify-center transition cursor-pointer active:scale-90 <?= $task['completed'] ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900' : 'border border-zinc-300 dark:border-zinc-600 hover:border-zinc-500' ?>">
+                                            <button type="submit" class="w-4 h-4 rounded-md flex items-center justify-center transition cursor-pointer active:scale-90 <?= $task['completed'] ? 'bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900' : 'border border-zinc-300 dark:border-zinc-600 hover:border-zinc-500' ?>">
                                                 <?php if ($task['completed']): ?>
                                                     <i data-lucide="check" class="w-2.5 h-2.5"></i>
                                                 <?php endif; ?>
@@ -348,7 +348,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                                 <input type="hidden" name="milestone_id" value="<?= e($m['id']) ?>">
                                 <input type="hidden" name="redirect_to" value="project-detail.php?id=<?= urlencode($projectId) ?>">
                                 <input type="text" name="title" required placeholder="+ Add task to milestone..." class="flex-1 px-3 py-1.5 rounded-xl border-0 bg-zinc-100/70 dark:bg-[#202023] text-zinc-900 dark:text-zinc-100 text-xs focus:outline-none focus:bg-zinc-100 dark:focus:bg-[#202023] transition-colors">
-                                <button type="submit" class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer">
+                                <button type="submit" class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs cursor-pointer">
                                     Add
                                 </button>
                             </form>
@@ -479,10 +479,10 @@ require_once __DIR__ . '/includes/layout-start.php';
                 </button>
             </form>
             <div class="flex items-center gap-2">
-                <button type="button" onclick="closeEditProjectModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
+                <button type="button" onclick="closeEditProjectModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-600 cursor-pointer">
                     Cancel
                 </button>
-                <button type="submit" form="update-project-form" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 shadow-xs cursor-pointer">
+                <button type="submit" form="update-project-form" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 shadow-xs cursor-pointer">
                     Save changes
                 </button>
             </div>
@@ -522,8 +522,8 @@ require_once __DIR__ . '/includes/layout-start.php';
             </div>
 
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800/60">
-                <button type="button" onclick="closeAddMilestoneModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">Cancel</button>
-                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 shadow-xs cursor-pointer">Add milestone</button>
+                <button type="button" onclick="closeAddMilestoneModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-600 cursor-pointer">Cancel</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 shadow-xs cursor-pointer">Add milestone</button>
             </div>
         </form>
     </div>

@@ -83,7 +83,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                 Track short-shot sprints and long-shot horizons — weight gain, hardware builds, and personal milestones.
             </p>
         </div>
-        <button type="button" onclick="openCreateGoalModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer self-start sm:self-auto">
+        <button type="button" onclick="openCreateGoalModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs cursor-pointer self-start sm:self-auto">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
             <span>New goal</span>
         </button>
@@ -101,7 +101,7 @@ require_once __DIR__ . '/includes/layout-start.php';
             foreach ($tabs as $k => $lbl):
                 $isActive = ($filter === $k);
         ?>
-            <a href="goals.php?filter=<?= $k ?>" class="px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all <?= $isActive ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-2xs' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' ?>">
+            <a href="goals.php?filter=<?= $k ?>" class="px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all <?= $isActive ? 'bg-zinc-700 text-white dark:bg-zinc-200 dark:text-zinc-900 shadow-2xs' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' ?>">
                 <?= $lbl ?>
             </a>
         <?php endforeach; ?>
@@ -117,7 +117,7 @@ require_once __DIR__ . '/includes/layout-start.php';
             <p class="text-xs text-zinc-400 max-w-sm mx-auto">
                 Create a short-shot sprint or long-shot target like weight gain, hardware builds, or savings.
             </p>
-            <button type="button" onclick="openCreateGoalModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 cursor-pointer">
+            <button type="button" onclick="openCreateGoalModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 cursor-pointer">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                 <span>Create goal</span>
             </button>
@@ -156,7 +156,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                     <!-- Top Badges & Actions -->
                     <div class="flex items-start justify-between gap-2">
                         <div class="flex flex-wrap items-center gap-1.5">
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold <?= $g['horizon'] === 'long' ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300' ?>">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold <?= $g['horizon'] === 'long' ? 'bg-zinc-700 text-white dark:bg-zinc-200 dark:text-zinc-900' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300' ?>">
                                 <?= $g['horizon'] === 'long' ? 'Long-shot' : 'Short-shot' ?>
                             </span>
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-zinc-100/80 dark:bg-[#202023] text-zinc-500 dark:text-zinc-400">
@@ -175,7 +175,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                                 <input type="hidden" name="id" value="<?= e($g['id']) ?>">
                                 <input type="hidden" name="status" value="<?= $g['status'] === 'achieved' ? 'active' : 'achieved' ?>">
                                 <input type="hidden" name="redirect_to" value="goals.php?filter=<?= urlencode($filter) ?>">
-                                <button type="submit" class="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer transition <?= $g['status'] === 'achieved' ? 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40' : 'text-zinc-400 hover:text-emerald-600 hover:bg-zinc-100 dark:hover:bg-zinc-800' ?>" title="<?= $g['status'] === 'achieved' ? 'Reopen goal' : 'Mark achieved' ?>">
+                                <button type="submit" class="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer transition <?= $g['status'] === 'achieved' ? 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40' : 'text-zinc-400 hover:text-emerald-600 hover:bg-zinc-100 dark:hover:bg-zinc-600' ?>" title="<?= $g['status'] === 'achieved' ? 'Reopen goal' : 'Mark achieved' ?>">
                                     <i data-lucide="check-circle-2" class="w-4 h-4"></i>
                                 </button>
                             </form>
@@ -237,7 +237,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                             </div>
 
                             <div class="w-full bg-zinc-200 dark:bg-zinc-700 h-1.5 rounded-full overflow-hidden">
-                                <div class="bg-zinc-900 dark:bg-white h-1.5 rounded-full transition-all duration-300" style="width: <?= $metricPct ?>%"></div>
+                                <div class="bg-zinc-700 dark:bg-zinc-200 h-1.5 rounded-full transition-all duration-300" style="width: <?= $metricPct ?>%"></div>
                             </div>
 
                             <form action="actions.php?action=update_goal_progress" method="POST" class="flex items-center gap-2 pt-0.5">
@@ -245,7 +245,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                                 <input type="hidden" name="id" value="<?= e($g['id']) ?>">
                                 <input type="hidden" name="redirect_to" value="goals.php?filter=<?= urlencode($filter) ?>">
                                 <input type="number" step="any" name="current_value" value="<?= e((string)($g['current_value'] ?? '')) ?>" placeholder="New value" class="flex-1 min-w-0 bg-white dark:bg-[#18181b] rounded-lg px-2.5 py-1.5 text-xs font-mono text-zinc-900 dark:text-white border-0 focus:outline-none">
-                                <button type="submit" class="px-3 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 cursor-pointer shrink-0">
+                                <button type="submit" class="px-3 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 cursor-pointer shrink-0">
                                     Log <?= $g['unit'] ? e($g['unit']) : 'progress' ?>
                                 </button>
                             </form>
@@ -264,7 +264,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                                                 <input type="hidden" name="id" value="<?= e($gi['id']) ?>">
                                                 <input type="hidden" name="completed" value="<?= $gi['completed'] ? '0' : '1' ?>">
                                                 <input type="hidden" name="redirect_to" value="goals.php?filter=<?= urlencode($filter) ?>">
-                                                <button type="submit" class="w-4 h-4 rounded-md flex items-center justify-center cursor-pointer transition <?= $gi['completed'] ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900' : 'border border-zinc-300 dark:border-zinc-600' ?>">
+                                                <button type="submit" class="w-4 h-4 rounded-md flex items-center justify-center cursor-pointer transition <?= $gi['completed'] ? 'bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900' : 'border border-zinc-300 dark:border-zinc-600' ?>">
                                                     <?php if ($gi['completed']): ?>
                                                         <i data-lucide="check" class="w-2.5 h-2.5"></i>
                                                     <?php endif; ?>
@@ -302,7 +302,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                                 <option value="step">Step</option>
                                 <option value="part">Part</option>
                             </select>
-                            <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 cursor-pointer shrink-0">
+                            <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 cursor-pointer shrink-0">
                                 Add
                             </button>
                         </form>
@@ -403,7 +403,7 @@ require_once __DIR__ . '/includes/layout-start.php';
 
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800/60">
                 <button type="button" onclick="closeCreateGoalModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 cursor-pointer">Cancel</button>
-                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-xs cursor-pointer">Save goal</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 shadow-xs cursor-pointer">Save goal</button>
             </div>
         </form>
     </div>

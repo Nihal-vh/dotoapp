@@ -188,7 +188,7 @@
                 if (compInput) compInput.value = nextCompleted ? '0' : '1';
                 if (btn) {
                     if (nextCompleted) {
-                        btn.className = btn.className.replace(/border[^\s]*/g, '') + ' bg-zinc-900 dark:bg-white text-white dark:text-zinc-900';
+                        btn.className = btn.className.replace(/border[^\s]*/g, '') + ' bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900';
                         btn.innerHTML = '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>';
                     } else {
                         btn.className = 'w-4 h-4 rounded-md border border-zinc-300 dark:border-zinc-600 hover:border-zinc-500 flex items-center justify-center transition cursor-pointer active:scale-90';

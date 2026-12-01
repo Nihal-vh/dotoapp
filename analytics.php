@@ -232,7 +232,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                     <span class="text-[10px] font-mono font-medium text-zinc-600 dark:text-zinc-300 opacity-0 group-hover:opacity-100 transition-opacity">
                         <?= $day['count'] ?>
                     </span>
-                    <div class="w-full max-w-[28px] rounded-t-md bg-zinc-900 dark:bg-white transition-all duration-200 group-hover:bg-zinc-700 dark:group-hover:bg-zinc-200" style="height: <?= $hPct ?>%"></div>
+                    <div class="w-full max-w-[28px] rounded-t-md bg-zinc-700 dark:bg-zinc-200 transition-all duration-200 group-hover:bg-zinc-700 dark:group-hover:bg-zinc-200" style="height: <?= $hPct ?>%"></div>
                     <span class="text-[11px] font-medium text-zinc-400">
                         <?= $day['label'] ?>
                     </span>

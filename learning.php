@@ -40,7 +40,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                 Structured skill tracks with timestamp bookmarks and modular study topics.
             </p>
         </div>
-        <button type="button" onclick="openCreateRoadmapModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer">
+        <button type="button" onclick="openCreateRoadmapModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs cursor-pointer">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
             <span>New roadmap</span>
         </button>
@@ -56,7 +56,7 @@ require_once __DIR__ . '/includes/layout-start.php';
             <p class="text-xs text-zinc-400 max-w-sm mx-auto">
                 Create a roadmap for a programming language, framework, or technical subject.
             </p>
-            <button type="button" onclick="openCreateRoadmapModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 cursor-pointer">
+            <button type="button" onclick="openCreateRoadmapModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 cursor-pointer">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                 <span>Create roadmap</span>
             </button>
@@ -111,7 +111,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                                 <span class="font-semibold text-zinc-700 dark:text-zinc-300"><?= $pct ?>%</span>
                             </div>
                             <div class="w-full bg-zinc-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
-                                <div class="bg-zinc-900 dark:bg-white h-1.5 rounded-full transition-all" style="width: <?= $pct ?>%"></div>
+                                <div class="bg-zinc-700 dark:bg-zinc-200 h-1.5 rounded-full transition-all" style="width: <?= $pct ?>%"></div>
                             </div>
                         </div>
                     </div>
@@ -161,7 +161,7 @@ require_once __DIR__ . '/includes/layout-start.php';
 
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800/60">
                 <button type="button" onclick="closeCreateRoadmapModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 cursor-pointer">Cancel</button>
-                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-xs cursor-pointer">Create roadmap</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 shadow-xs cursor-pointer">Create roadmap</button>
             </div>
         </form>
     </div>

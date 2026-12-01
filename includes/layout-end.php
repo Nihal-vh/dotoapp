@@ -46,7 +46,7 @@ $isMoreActive = in_array($activeNav ?? '', ['goals', 'ideas', 'learning', 'plan'
         <!-- User & Offline Sync Status (links to Profile & Settings) -->
         <div class="flex items-center justify-between px-1">
             <a href="profile.php" class="flex items-center gap-2.5 flex-1 min-w-0">
-                <div class="w-9 h-9 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 flex items-center justify-center font-bold text-xs font-mono shrink-0">
+                <div class="w-9 h-9 rounded-full bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 flex items-center justify-center font-bold text-xs font-mono shrink-0">
                     <?= !empty($user['name']) ? strtoupper(substr($user['name'], 0, 1)) : 'D' ?>
                 </div>
                 <div class="min-w-0">
@@ -123,7 +123,7 @@ $isMoreActive = in_array($activeNav ?? '', ['goals', 'ideas', 'learning', 'plan'
 
         <!-- Install / Theme / Sign out -->
         <div class="space-y-2 pt-1">
-            <button type="button" onclick="closeMobileMoreSheet(); installDotoApp();" class="pwa-install-btn hidden w-full flex items-center justify-between p-3.5 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-xs font-semibold cursor-pointer active:scale-[0.99] transition">
+            <button type="button" onclick="closeMobileMoreSheet(); installDotoApp();" class="pwa-install-btn hidden w-full flex items-center justify-between p-3.5 rounded-2xl bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 text-xs font-semibold cursor-pointer active:scale-[0.99] transition">
                 <span class="flex items-center gap-2">
                     <i data-lucide="smartphone" class="w-4 h-4"></i>
                     <span>Install DOTO Mobile App</span>
@@ -189,7 +189,7 @@ $isMoreActive = in_array($activeNav ?? '', ['goals', 'ideas', 'learning', 'plan'
         if (!container) return;
 
         const toast = document.createElement('div');
-        toast.className = 'pointer-events-auto w-full md:w-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs font-medium shadow-toast bg-zinc-900/95 dark:bg-white/95 text-white dark:text-zinc-900 backdrop-blur-md transition-all duration-200 transform translate-y-3 scale-95 opacity-0 cursor-pointer';
+        toast.className = 'pointer-events-auto w-full md:w-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs font-medium shadow-toast bg-zinc-800/95 dark:bg-zinc-200/95 text-white dark:text-zinc-900 backdrop-blur-md transition-all duration-200 transform translate-y-3 scale-95 opacity-0 cursor-pointer';
 
         let iconColor = 'text-emerald-400 dark:text-emerald-600';
         let iconSvg = '<svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';

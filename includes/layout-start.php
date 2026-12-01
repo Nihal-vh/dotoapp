@@ -109,14 +109,6 @@ $allNavItems = [
         'url' => 'analytics.php',
         'badge' => null
     ],
-    [
-        'id' => 'backups',
-        'feature' => null,
-        'label' => 'Backups & Cloud',
-        'icon' => 'hard-drive',
-        'url' => 'backups.php',
-        'badge' => null
-    ],
 ];
 
 $navItems = array_values(array_filter($allNavItems, function ($item) use ($userFeatures) {
@@ -133,7 +125,7 @@ $navItems = array_values(array_filter($allNavItems, function ($item) use ($userF
             <!-- Top: Brand Favicon & Title -->
             <div class="w-full flex items-center gap-2 px-1 mb-2.5 shrink-0">
                 <a href="index.php" class="flex items-center gap-2 shrink-0" title="DOTO Continuity OS">
-                    <div class="w-6 h-6 rounded-lg bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center shadow-xs shrink-0 p-1">
+                    <div class="w-6 h-6 rounded-lg bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-950 flex items-center justify-center shadow-xs shrink-0 p-1">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M4 12C4 7.58172 7.58172 4 12 4C16.4183 4 20 7.58172 20 12C20 16.4183 16.4183 20 12 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
                             <path d="M12 8L16 12L12 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -152,7 +144,7 @@ $navItems = array_values(array_filter($allNavItems, function ($item) use ($userF
                 <?php foreach ($navItems as $item): ?>
                     <?php $isActive = ($activeNav === $item['id']); ?>
                     <a href="<?= e($item['url']) ?>" 
-                       class="flex items-center gap-2 px-1.5 py-1.5 rounded-lg text-xs font-medium transition-all relative group/item <?= $isActive ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-2xs' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100/80 dark:hover:bg-zinc-800/60' ?>" 
+                       class="flex items-center gap-2 px-1.5 py-1.5 rounded-lg text-xs font-medium transition-all relative group/item <?= $isActive ? 'bg-zinc-700 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-2xs' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100/80 dark:hover:bg-zinc-800/60' ?>" 
                        title="<?= e($item['label']) ?>">
                         <div class="w-5 h-5 flex items-center justify-center shrink-0">
                             <i data-lucide="<?= e($item['icon']) ?>" class="w-3.5 h-3.5 <?= $isActive ? 'stroke-[2.2]' : 'stroke-[1.8]' ?>"></i>
@@ -219,7 +211,7 @@ $navItems = array_values(array_filter($allNavItems, function ($item) use ($userF
                 </button>
 
                 <!-- User Profile & Settings -->
-                <a href="profile.php" class="w-full flex items-center gap-2 px-1.5 py-1.5 rounded-lg text-xs font-medium transition-colors <?= $activeNav === 'profile' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-2xs' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100/80 dark:hover:bg-zinc-800/60' ?>" title="Profile &amp; Settings (<?= e($user['name']) ?>)">
+                <a href="profile.php" class="w-full flex items-center gap-2 px-1.5 py-1.5 rounded-lg text-xs font-medium transition-colors <?= $activeNav === 'profile' ? 'bg-zinc-700 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-2xs' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100/80 dark:hover:bg-zinc-800/60' ?>" title="Profile &amp; Settings (<?= e($user['name']) ?>)">
                     <div class="w-5 h-5 flex items-center justify-center shrink-0">
                         <div class="w-4 h-4 rounded <?= $activeNav === 'profile' ? 'bg-white/20 text-white dark:bg-black/20 dark:text-zinc-900' : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200' ?> flex items-center justify-center text-[9px] font-bold font-mono">
                             <?= strtoupper(substr($user['name'], 0, 1)) ?>
@@ -241,7 +233,7 @@ $navItems = array_values(array_filter($allNavItems, function ($item) use ($userF
         <header class="md:hidden sticky top-0 z-30 safe-top bg-white/85 dark:bg-[#141416]/85 backdrop-blur-xl border-b border-zinc-200/70 dark:border-zinc-800/70 shrink-0">
             <div class="flex items-center justify-between px-4 py-2.5">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <a href="index.php" class="w-7 h-7 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center shadow-xs shrink-0 p-1.5">
+                    <a href="index.php" class="w-7 h-7 rounded-xl bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-950 flex items-center justify-center shadow-xs shrink-0 p-1.5">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M4 12C4 7.58172 7.58172 4 12 4C16.4183 4 20 7.58172 20 12C20 16.4183 16.4183 20 12 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
                             <path d="M12 8L16 12L12 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -252,11 +244,11 @@ $navItems = array_values(array_filter($allNavItems, function ($item) use ($userF
                     <span id="pwa-status-pill" class="hidden"></span>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" onclick="openNotificationsDrawer()" class="w-8 h-8 rounded-full text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center cursor-pointer relative active:scale-95 transition" title="Reminders & Alerts">
+                    <button type="button" onclick="openNotificationsDrawer()" class="w-8 h-8 rounded-full text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-600 flex items-center justify-center cursor-pointer relative active:scale-95 transition" title="Reminders & Alerts">
                         <i data-lucide="bell" class="w-4 h-4"></i>
                         <span id="mobile-bell-dot" class="<?= $notifCount > 0 ? '' : 'hidden ' ?>absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
                     </button>
-                    <button type="button" onclick="openQuickTodoModal()" class="w-8 h-8 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 flex items-center justify-center shadow-xs cursor-pointer active:scale-90 transition" title="Quick add task">
+                    <button type="button" onclick="openQuickTodoModal()" class="w-8 h-8 rounded-full bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 flex items-center justify-center shadow-xs cursor-pointer active:scale-90 transition" title="Quick add task">
                         <i data-lucide="plus" class="w-4 h-4"></i>
                     </button>
                 </div>

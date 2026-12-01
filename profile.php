@@ -20,7 +20,7 @@ require_once __DIR__ . '/includes/layout-start.php';
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 flex items-center justify-center font-bold text-base font-mono shadow-xs shrink-0">
+            <div class="w-11 h-11 rounded-2xl bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 flex items-center justify-center font-bold text-base font-mono shadow-xs shrink-0">
                 <?= strtoupper(substr($user['name'], 0, 1)) ?>
             </div>
             <div>
@@ -66,7 +66,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                     </div>
 
                     <div class="flex justify-end pt-1">
-                        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer active:scale-95">
+                        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs cursor-pointer active:scale-95">
                             Save account
                         </button>
                     </div>
@@ -104,7 +104,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                     </div>
 
                     <div class="flex justify-end pt-1">
-                        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer active:scale-95">
+                        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs cursor-pointer active:scale-95">
                             Update password
                         </button>
                     </div>
@@ -202,7 +202,7 @@ require_once __DIR__ . '/includes/layout-start.php';
 
                                 <div class="relative inline-flex items-center shrink-0">
                                     <input type="checkbox" name="<?= e($mod['field']) ?>" value="1" <?= $enabled ? 'checked' : '' ?> class="sr-only peer">
-                                    <div class="w-10 h-6 bg-zinc-200 dark:bg-zinc-700 rounded-full peer peer-checked:bg-zinc-900 dark:peer-checked:bg-white transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white dark:after:bg-zinc-900 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4 shadow-2xs"></div>
+                                    <div class="w-10 h-6 bg-zinc-200 dark:bg-zinc-700 rounded-full peer peer-checked:bg-zinc-700 dark:peer-checked:bg-zinc-200 transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white dark:after:bg-zinc-700 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4 shadow-2xs"></div>
                                 </div>
                             </label>
                         <?php endforeach; ?>
@@ -210,7 +210,7 @@ require_once __DIR__ . '/includes/layout-start.php';
 
                     <div class="flex items-center justify-between pt-3 border-t border-zinc-100 dark:border-zinc-800/60">
                         <span class="text-[11px] text-zinc-400">Daily Tasks &amp; Focus stay always on.</span>
-                        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer active:scale-95">
+                        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs cursor-pointer active:scale-95">
                             Save modules
                         </button>
                     </div>
@@ -234,14 +234,14 @@ require_once __DIR__ . '/includes/layout-start.php';
                     </div>
                 </div>
                 <div class="flex flex-wrap gap-2 pt-1">
-                    <a href="backups.php" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition cursor-pointer">
+                    <a href="backups.php" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer">
                         <i data-lucide="hard-drive" class="w-3.5 h-3.5"></i>
                         <span>Backups &amp; Cloud Sync</span>
                     </a>
-                    <button type="button" onclick="installDotoApp()" class="pwa-install-btn hidden px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 cursor-pointer">
+                    <button type="button" onclick="installDotoApp()" class="pwa-install-btn hidden px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 cursor-pointer">
                         Install Mobile App
                     </button>
-                    <button type="button" onclick="toggleTheme()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-100 dark:bg-[#202023] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-800 transition cursor-pointer">
+                    <button type="button" onclick="toggleTheme()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-100 dark:bg-[#202023] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-600 transition cursor-pointer">
                         Switch Light / Dark
                     </button>
                 </div>

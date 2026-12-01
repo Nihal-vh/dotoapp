@@ -75,13 +75,13 @@ require_once __DIR__ . '/includes/layout-start.php';
 
         <!-- Date Navigator Pills (Borderless) -->
         <div class="flex items-center gap-1 p-1 rounded-2xl bg-white dark:bg-[#18181b] shadow-card overflow-x-auto self-start sm:self-auto">
-            <a href="todos.php?date=<?= $yesterday ?>" class="px-3 py-1.5 rounded-xl text-xs transition-all shrink-0 <?= (!$isOverdueFilter && $selectedDate === $yesterday) ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 font-medium' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' ?>">
+            <a href="todos.php?date=<?= $yesterday ?>" class="px-3 py-1.5 rounded-xl text-xs transition-all shrink-0 <?= (!$isOverdueFilter && $selectedDate === $yesterday) ? 'bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 font-medium' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' ?>">
                 Yesterday
             </a>
-            <a href="todos.php?date=<?= $today ?>" class="px-3 py-1.5 rounded-xl text-xs transition-all shrink-0 <?= (!$isOverdueFilter && $selectedDate === $today) ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 font-medium' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' ?>">
+            <a href="todos.php?date=<?= $today ?>" class="px-3 py-1.5 rounded-xl text-xs transition-all shrink-0 <?= (!$isOverdueFilter && $selectedDate === $today) ? 'bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 font-medium' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' ?>">
                 Today
             </a>
-            <a href="todos.php?date=<?= $tomorrow ?>" class="px-3 py-1.5 rounded-xl text-xs transition-all shrink-0 <?= (!$isOverdueFilter && $selectedDate === $tomorrow) ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 font-medium' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' ?>">
+            <a href="todos.php?date=<?= $tomorrow ?>" class="px-3 py-1.5 rounded-xl text-xs transition-all shrink-0 <?= (!$isOverdueFilter && $selectedDate === $tomorrow) ? 'bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 font-medium' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' ?>">
                 Tomorrow
             </a>
 
@@ -101,7 +101,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                     <span class="font-semibold text-zinc-800 dark:text-zinc-200"><?= $completionRate ?>%</span>
                 </div>
                 <div class="w-full bg-zinc-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
-                    <div class="bg-zinc-900 dark:bg-white h-1.5 rounded-full transition-all duration-300" style="width: <?= $completionRate ?>%"></div>
+                    <div class="bg-zinc-700 dark:bg-zinc-200 h-1.5 rounded-full transition-all duration-300" style="width: <?= $completionRate ?>%"></div>
                 </div>
             </div>
             <?php if ($completionRate === 100): ?>
@@ -146,7 +146,7 @@ require_once __DIR__ . '/includes/layout-start.php';
 
                 <div class="flex items-center gap-2">
                     <input type="text" name="title" required placeholder="+ Next specific action..." class="flex-1 px-3.5 py-2 rounded-xl border-0 bg-zinc-100/70 dark:bg-[#202023] text-zinc-900 dark:text-zinc-100 text-xs focus:outline-none focus:bg-zinc-100 dark:focus:bg-[#202023] transition-colors">
-                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer">
+                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs cursor-pointer">
                         Add task
                     </button>
                 </div>
@@ -202,7 +202,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                                 <input type="hidden" name="id" value="<?= e($todo['id']) ?>">
                                 <input type="hidden" name="completed" value="<?= $todo['completed'] ? '0' : '1' ?>">
                                 <input type="hidden" name="redirect_to" value="todos.php?date=<?= urlencode($selectedDate) ?><?= $isOverdueFilter ? '&filter=overdue' : '' ?>">
-                                <button type="submit" class="w-4 h-4 rounded-md flex items-center justify-center transition cursor-pointer active:scale-90 <?= $todo['completed'] ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900' : 'border border-zinc-300 dark:border-zinc-600 hover:border-zinc-500' ?>">
+                                <button type="submit" class="w-4 h-4 rounded-md flex items-center justify-center transition cursor-pointer active:scale-90 <?= $todo['completed'] ? 'bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900' : 'border border-zinc-300 dark:border-zinc-600 hover:border-zinc-500' ?>">
                                     <?php if ($todo['completed']): ?>
                                         <i data-lucide="check" class="w-2.5 h-2.5"></i>
                                     <?php endif; ?>

@@ -73,7 +73,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                     </label>
                 </div>
 
-                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition shadow-xs cursor-pointer">
+                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition shadow-xs cursor-pointer">
                     Save idea
                 </button>
             </div>
@@ -95,7 +95,7 @@ require_once __DIR__ . '/includes/layout-start.php';
             foreach ($cats as $k => $lbl):
                 $isActive = ($catFilter === $k);
         ?>
-            <a href="ideas.php?category=<?= $k ?>" class="px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all <?= $isActive ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-2xs' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' ?>">
+            <a href="ideas.php?category=<?= $k ?>" class="px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all <?= $isActive ? 'bg-zinc-700 text-white dark:bg-zinc-200 dark:text-zinc-900 shadow-2xs' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' ?>">
                 <?= $lbl ?>
             </a>
         <?php endforeach; ?>
@@ -137,11 +137,11 @@ require_once __DIR__ . '/includes/layout-start.php';
                                     <input type="hidden" name="id" value="<?= e($idea['id']) ?>">
                                     <input type="hidden" name="is_pinned" value="<?= $idea['is_pinned'] ? '0' : '1' ?>">
                                     <input type="hidden" name="redirect_to" value="ideas.php?category=<?= urlencode($catFilter) ?>">
-                                    <button type="submit" class="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer transition <?= $idea['is_pinned'] ? 'text-amber-500 bg-amber-50 dark:bg-amber-950/40' : 'text-zinc-400 hover:text-amber-500 hover:bg-zinc-100 dark:hover:bg-zinc-800' ?>" title="<?= $idea['is_pinned'] ? 'Unpin' : 'Pin idea' ?>">
+                                    <button type="submit" class="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer transition <?= $idea['is_pinned'] ? 'text-amber-500 bg-amber-50 dark:bg-amber-950/40' : 'text-zinc-400 hover:text-amber-500 hover:bg-zinc-100 dark:hover:bg-zinc-600' ?>" title="<?= $idea['is_pinned'] ? 'Unpin' : 'Pin idea' ?>">
                                         <i data-lucide="pin" class="w-3.5 h-3.5"></i>
                                     </button>
                                 </form>
-                                <button type="button" onclick='openEditIdeaModal(<?= $ideaJson ?>)' class="w-7 h-7 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center cursor-pointer transition" title="Edit">
+                                <button type="button" onclick='openEditIdeaModal(<?= $ideaJson ?>)' class="w-7 h-7 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-600 flex items-center justify-center cursor-pointer transition" title="Edit">
                                     <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                                 </button>
                                 <form action="actions.php?action=delete_idea" method="POST" onsubmit="return confirm('Delete this idea?');">
@@ -189,7 +189,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                                 <?= csrfField() ?>
                                 <input type="hidden" name="id" value="<?= e($idea['id']) ?>">
                                 <input type="hidden" name="target" value="project">
-                                <button type="submit" class="px-2 py-1 rounded-lg bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 cursor-pointer transition" title="Promote to Project">
+                                <button type="submit" class="px-2 py-1 rounded-lg bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 cursor-pointer transition" title="Promote to Project">
                                     + Project
                                 </button>
                             </form>
@@ -251,7 +251,7 @@ require_once __DIR__ . '/includes/layout-start.php';
 
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800/60">
                 <button type="button" onclick="closeEditIdeaModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 cursor-pointer">Cancel</button>
-                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-xs cursor-pointer">Save changes</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 shadow-xs cursor-pointer">Save changes</button>
             </div>
         </form>
     </div>
