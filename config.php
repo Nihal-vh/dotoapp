@@ -64,7 +64,7 @@ if (!defined('DB_PASS')) {
     define('DB_PASS', getenv('DB_PASS') ?: '');
 }
 
-// Application URL & Title
+// Application URL, Title & Auth Token Settings
 if (!defined('APP_NAME')) {
     define('APP_NAME', 'DOTO');
 }
@@ -74,17 +74,61 @@ if (!defined('APP_TAGLINE')) {
 if (!defined('APP_TIMEZONE')) {
     define('APP_TIMEZONE', getenv('APP_TIMEZONE') ?: 'UTC');
 }
+if (!defined('AUTH_COOKIE_NAME')) {
+    define('AUTH_COOKIE_NAME', 'doto_jwt');
+}
+if (!defined('AUTH_TTL_SECONDS')) {
+    define('AUTH_TTL_SECONDS', 2592000); // 30 days
+}
+if (!defined('JWT_SECRET')) {
+    define('JWT_SECRET', getenv('JWT_SECRET') ?: (getenv('APP_KEY') ?: ''));
+}
 
-// Session config (auto-enables Secure cookie on HTTPS hosts like Hostinger)
+if (!function_exists('isRequestHttps')) {
+    function isRequestHttps(): bool
+    {
+        if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+            return true;
+        }
+        if (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https') {
+            return true;
+        }
+        if (!empty($_SERVER['HTTP_CF_VISITOR']) && str_contains((string)$_SERVER['HTTP_CF_VISITOR'], 'https')) {
+            return true;
+        }
+        return ((int)($_SERVER['SERVER_PORT'] ?? 0)) === 443;
+    }
+}
+
+// Session config (private persistent storage + 30-day lifetime so shared /tmp GC never wipes logins)
 if (session_status() === PHP_SESSION_NONE) {
-    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    $isHttps = isRequestHttps();
+    $sessionDir = __DIR__ . '/database/sessions';
+    if (!is_dir($sessionDir)) {
+        @mkdir($sessionDir, 0700, true);
+    }
+    if (is_dir($sessionDir) && is_writable($sessionDir)) {
+        $htaccessFile = $sessionDir . '/.htaccess';
+        if (!is_file($htaccessFile)) {
+            @file_put_contents($htaccessFile, "Require all denied\nDeny from all\n");
+        }
+        ini_set('session.save_path', $sessionDir);
+    }
+
+    ini_set('session.gc_maxlifetime', (string)AUTH_TTL_SECONDS);
+    ini_set('session.cookie_lifetime', (string)AUTH_TTL_SECONDS);
     ini_set('session.cookie_httponly', '1');
     ini_set('session.cookie_samesite', 'Lax');
     ini_set('session.use_only_cookies', '1');
-    if ($isHttps) {
-        ini_set('session.cookie_secure', '1');
-    }
+    ini_set('session.use_strict_mode', '1');
+
+    session_set_cookie_params([
+        'lifetime' => AUTH_TTL_SECONDS,
+        'path' => '/',
+        'secure' => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
     session_start();
 }
 

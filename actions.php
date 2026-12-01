@@ -572,6 +572,12 @@ try {
 
             $_SESSION['user_name'] = $name;
             $_SESSION['user_email'] = $email;
+            $pwStmt = $db->prepare('SELECT password_hash FROM users WHERE id = ? LIMIT 1');
+            $pwStmt->execute([$userId]);
+            $pwHash = (string)($pwStmt->fetchColumn() ?: '');
+            if ($pwHash !== '') {
+                issueAuthCookie($userId, $email, $name, $pwHash);
+            }
 
             respond(true, 'Profile details updated.');
             break;
@@ -603,6 +609,7 @@ try {
             $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
             $stmt = $db->prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?');
             $stmt->execute([$newHash, date('Y-m-d H:i:s'), $userId]);
+            issueAuthCookie($userId, $user['email'], $user['name'], $newHash);
 
             respond(true, 'Password changed successfully.');
             break;

@@ -1,6 +1,7 @@
-const SHELL_CACHE = 'doto-shell-v1';
-const PAGES_CACHE = 'doto-pages-v1';
-const ASSETS_CACHE = 'doto-assets-v1';
+const SHELL_CACHE = 'doto-shell-v2';
+const PAGES_CACHE = 'doto-pages-v2';
+const ASSETS_CACHE = 'doto-assets-v2';
+let lastPrewarmAt = 0;
 
 const CORE_SHELL_URLS = [
     './manifest.webmanifest',
@@ -51,16 +52,25 @@ self.addEventListener('message', (event) => {
 });
 
 async function prewarmPages() {
+    const now = Date.now();
+    if (now - lastPrewarmAt < 60000) {
+        return;
+    }
+    lastPrewarmAt = now;
+
     const cache = await caches.open(PAGES_CACHE);
     for (const url of PREWARM_ROUTES) {
         try {
             const res = await fetch(url, { credentials: 'same-origin' });
             if (res.ok && !res.redirected && !res.url.includes('login.php')) {
                 await cache.put(url, res.clone());
+            } else if (res.redirected || res.url.includes('login.php')) {
+                break;
             }
         } catch (e) {
             // Ignore offline errors during prewarm
         }
+        await new Promise((r) => setTimeout(r, 150));
     }
 }
 

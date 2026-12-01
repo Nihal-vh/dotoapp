@@ -79,18 +79,25 @@
     function registerSW() {
         if (!('serviceWorker' in navigator)) return;
         navigator.serviceWorker.register('./sw.js', { scope: './' })
-            .then((reg) => {
-                if (navigator.onLine) {
-                    const target = reg.active || navigator.serviceWorker.controller;
-                    if (target) {
-                        target.postMessage({ type: 'PREWARM_PAGES' });
-                    }
-                    navigator.serviceWorker.ready.then((readyReg) => {
-                        if (readyReg.active && navigator.onLine) {
-                            readyReg.active.postMessage({ type: 'PREWARM_PAGES' });
-                        }
-                    });
+            .then(() => navigator.serviceWorker.ready)
+            .then((readyReg) => {
+                if (!readyReg.active || !navigator.onLine) return;
+                const p = window.location.pathname;
+                if (p.endsWith('/login.php') || p.endsWith('/register.php') || p.endsWith('/install.php')) {
+                    return;
                 }
+                const now = Date.now();
+                let last = 0;
+                try {
+                    last = parseInt(localStorage.getItem('doto_last_prewarm') || '0', 10) || 0;
+                } catch (e) {}
+                if (now - last < 5 * 60 * 1000) {
+                    return;
+                }
+                try {
+                    localStorage.setItem('doto_last_prewarm', String(now));
+                } catch (e) {}
+                readyReg.active.postMessage({ type: 'PREWARM_PAGES' });
             })
             .catch(() => {});
     }

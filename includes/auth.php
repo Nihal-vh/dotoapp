@@ -6,35 +6,222 @@ require_once __DIR__ . '/../db.php';
 require_once __DIR__ . '/helpers.php';
 
 /**
- * Returns the currently authenticated user session or null.
+ * URL-safe Base64 encoding for standard HS256 JWT tokens.
  */
-function getCurrentUser(): ?array
+function base64UrlEncode(string $data): string
 {
-    if (empty($_SESSION['user_id'])) {
+    return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+}
+
+/**
+ * URL-safe Base64 decoding for standard HS256 JWT tokens.
+ */
+function base64UrlDecode(string $data): string|false
+{
+    $padLen = (4 - (strlen($data) % 4)) % 4;
+    if ($padLen > 0) {
+        $data .= str_repeat('=', $padLen);
+    }
+    return base64_decode(strtr($data, '-_', '+/'), true);
+}
+
+/**
+ * Resolves a stable server-side secret for signing persistent auth JWT cookies.
+ */
+function getAuthSecret(): string
+{
+    static $cachedSecret = null;
+    if ($cachedSecret !== null) {
+        return $cachedSecret;
+    }
+
+    if (defined('JWT_SECRET') && JWT_SECRET !== '') {
+        return $cachedSecret = (string)JWT_SECRET;
+    }
+
+    $secretDir = __DIR__ . '/../database';
+    $secretFile = $secretDir . '/.jwt_secret';
+    if (is_file($secretFile) && is_readable($secretFile)) {
+        $stored = trim((string)@file_get_contents($secretFile));
+        if (strlen($stored) >= 32) {
+            return $cachedSecret = $stored;
+        }
+    }
+
+    if (!is_dir($secretDir)) {
+        @mkdir($secretDir, 0755, true);
+    }
+    if (is_dir($secretDir) && is_writable($secretDir)) {
+        $generated = bin2hex(random_bytes(32));
+        if (@file_put_contents($secretFile, $generated, LOCK_EX) !== false) {
+            @chmod($secretFile, 0600);
+            return $cachedSecret = $generated;
+        }
+    }
+
+    $fallbackMaterial = implode('|', [DB_DRIVER, DB_HOST, DB_NAME, DB_USER, DB_PASS, DB_SQLITE_PATH, __DIR__]);
+    return $cachedSecret = hash('sha256', $fallbackMaterial);
+}
+
+/**
+ * Creates a standard HS256 JWT token bound to user identity and password version.
+ */
+function createAuthJwt(string $userId, string $email, string $name, string $passwordHash): string
+{
+    $now = time();
+    $header = base64UrlEncode(json_encode(['alg' => 'HS256', 'typ' => 'JWT'], JSON_UNESCAPED_SLASHES));
+    $payload = base64UrlEncode(json_encode([
+        'sub' => $userId,
+        'email' => $email,
+        'name' => $name,
+        'pwv' => substr(hash('sha256', $passwordHash), 0, 12),
+        'iat' => $now,
+        'exp' => $now + AUTH_TTL_SECONDS,
+    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+
+    $signature = base64UrlEncode(hash_hmac('sha256', "$header.$payload", getAuthSecret(), true));
+    return "$header.$payload.$signature";
+}
+
+/**
+ * Verifies an HS256 JWT token and returns decoded claims or null.
+ */
+function verifyAuthJwt(string $jwt): ?array
+{
+    $parts = explode('.', $jwt);
+    if (count($parts) !== 3) {
         return null;
     }
 
+    [$headerB64, $payloadB64, $sigB64] = $parts;
+    $expectedSig = base64UrlEncode(hash_hmac('sha256', "$headerB64.$payloadB64", getAuthSecret(), true));
+    if (!hash_equals($expectedSig, $sigB64)) {
+        return null;
+    }
+
+    $payloadJson = base64UrlDecode($payloadB64);
+    if ($payloadJson === false) {
+        return null;
+    }
+
+    $claims = json_decode($payloadJson, true);
+    if (!is_array($claims) || empty($claims['sub']) || empty($claims['exp'])) {
+        return null;
+    }
+
+    if ((int)$claims['exp'] < time()) {
+        return null;
+    }
+
+    return $claims;
+}
+
+/**
+ * Sets a persistent HttpOnly JWT cookie so logins survive server session GC/worker restarts.
+ */
+function issueAuthCookie(string $userId, string $email, string $name, string $passwordHash): void
+{
+    if (headers_sent()) {
+        return;
+    }
+    $jwt = createAuthJwt($userId, $email, $name, $passwordHash);
+    $expires = time() + AUTH_TTL_SECONDS;
+    setcookie(AUTH_COOKIE_NAME, $jwt, [
+        'expires' => $expires,
+        'path' => '/',
+        'secure' => isRequestHttps(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    $_COOKIE[AUTH_COOKIE_NAME] = $jwt;
+}
+
+/**
+ * Clears the persistent JWT cookie.
+ */
+function clearAuthCookie(): void
+{
+    unset($_COOKIE[AUTH_COOKIE_NAME]);
+    if (headers_sent()) {
+        return;
+    }
+    setcookie(AUTH_COOKIE_NAME, '', [
+        'expires' => time() - 42000,
+        'path' => '/',
+        'secure' => isRequestHttps(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+}
+
+/**
+ * Returns the currently authenticated user (via PHP session or persistent JWT cookie).
+ */
+function getCurrentUser(): ?array
+{
     static $cachedUser = null;
-    if ($cachedUser !== null && $cachedUser['id'] === $_SESSION['user_id']) {
+
+    $jwtClaims = null;
+    $userId = $_SESSION['user_id'] ?? null;
+
+    if (empty($userId) && !empty($_COOKIE[AUTH_COOKIE_NAME])) {
+        $jwtClaims = verifyAuthJwt((string)$_COOKIE[AUTH_COOKIE_NAME]);
+        if ($jwtClaims) {
+            $userId = (string)$jwtClaims['sub'];
+        } else {
+            clearAuthCookie();
+        }
+    }
+
+    if (empty($userId)) {
+        return null;
+    }
+
+    if ($cachedUser !== null && $cachedUser['id'] === $userId) {
         return $cachedUser;
     }
 
     try {
         $db = Database::getInstance();
-        $stmt = $db->prepare('SELECT id, email, name, avatar_url, preferences, created_at FROM users WHERE id = ? LIMIT 1');
-        $stmt->execute([$_SESSION['user_id']]);
+        $stmt = $db->prepare('SELECT id, email, name, avatar_url, preferences, password_hash, created_at FROM users WHERE id = ? LIMIT 1');
+        $stmt->execute([$userId]);
         $user = $stmt->fetch();
+
         if ($user) {
+            // If authenticating via JWT cookie, verify password version claim still matches
+            if ($jwtClaims !== null && !empty($jwtClaims['pwv'])) {
+                $expectedPwv = substr(hash('sha256', (string)$user['password_hash']), 0, 12);
+                if (!hash_equals($expectedPwv, (string)$jwtClaims['pwv'])) {
+                    unset($_SESSION['user_id']);
+                    clearAuthCookie();
+                    return null;
+                }
+            }
+
+            $pwHash = (string)($user['password_hash'] ?? '');
+            unset($user['password_hash']);
+
+            // Restore session variables if recovered from JWT, and ensure JWT cookie stays warm
+            $_SESSION['user_id'] = $user['id'];
+            $_SESSION['user_name'] = $user['name'];
+            $_SESSION['user_email'] = $user['email'];
+            if (empty($_COOKIE[AUTH_COOKIE_NAME]) || ($jwtClaims !== null && ((int)$jwtClaims['exp'] - time()) < (AUTH_TTL_SECONDS / 2))) {
+                issueAuthCookie($user['id'], $user['email'], $user['name'], $pwHash);
+            }
+
             $cachedUser = $user;
             return $user;
         }
+
+        // Only clear auth state when DB definitively confirms the user no longer exists
+        unset($_SESSION['user_id']);
+        clearAuthCookie();
+        return null;
     } catch (PDOException $e) {
         error_log('Error fetching user: ' . $e->getMessage());
+        // Never wipe session/JWT on transient connection limits or DB hiccups
+        return null;
     }
-
-    // Invalid session user
-    unset($_SESSION['user_id']);
-    return null;
 }
 
 /**
@@ -44,6 +231,11 @@ function requireAuth(): array
 {
     $user = getCurrentUser();
     if (!$user) {
+        $isAjax = (!empty($_SERVER['HTTP_ACCEPT']) && str_contains($_SERVER['HTTP_ACCEPT'], 'application/json'))
+            || (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && $_SERVER['HTTP_X_REQUESTED_WITH'] === 'XMLHttpRequest');
+        if ($isAjax) {
+            jsonResponse(['success' => false, 'message' => 'Session expired. Please sign in again.', 'redirect' => 'login.php'], 401);
+        }
         $currentUrl = $_SERVER['REQUEST_URI'] ?? 'index.php';
         redirect('login.php?redirect=' . urlencode($currentUrl));
     }
@@ -67,11 +259,11 @@ function loginUser(string $email, string $password): bool
         $user = $stmt->fetch();
 
         if ($user && password_verify($password, $user['password_hash'])) {
-            // Regenerate session ID to prevent fixation attacks
-            session_regenerate_id(true);
+            session_regenerate_id(false);
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['user_name'] = $user['name'];
             $_SESSION['user_email'] = $user['email'];
+            issueAuthCookie($user['id'], $user['email'], $user['name'], $user['password_hash']);
             return true;
         }
     } catch (PDOException $e) {
@@ -115,10 +307,11 @@ function registerUser(string $name, string $email, string $password): array
         $insertStmt->execute([$userId, $email, $hash, $name]);
 
         // Auto login
-        session_regenerate_id(true);
+        session_regenerate_id(false);
         $_SESSION['user_id'] = $userId;
         $_SESSION['user_name'] = $name;
         $_SESSION['user_email'] = $email;
+        issueAuthCookie($userId, $email, $name, $hash);
 
         return ['success' => true, 'message' => 'Account created successfully.'];
     } catch (PDOException $e) {
@@ -133,6 +326,7 @@ function registerUser(string $name, string $email, string $password): array
 function logoutUser(): void
 {
     $_SESSION = [];
+    clearAuthCookie();
     if (ini_get('session.use_cookies')) {
         $params = session_get_cookie_params();
         setcookie(
