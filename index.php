@@ -138,13 +138,17 @@ if (!empty($userFeatures['habits'])) {
     }
 }
 
-// 10. Night Sleep / Bedtime Logs (recent 2 days to cover late-night after-midnight shifts cleanly)
+// 10. Night Sleep & Wake-Up State (detect open sleep session needing wake-up)
 $yesterday = getYesterdayDate();
-$sStmt = $db->prepare('SELECT sleep_date, bedtime, note FROM sleep_logs WHERE user_id = ? AND sleep_date IN (?, ?)');
+$sStmt = $db->prepare('SELECT sleep_date, bedtime, wake_time, note FROM sleep_logs WHERE user_id = ? AND sleep_date IN (?, ?) ORDER BY sleep_date DESC');
 $sStmt->execute([$userId, $today, $yesterday]);
 $sleepLogsByDate = [];
+$openSleepLog = null;
 foreach ($sStmt->fetchAll() as $sl) {
     $sleepLogsByDate[$sl['sleep_date']] = $sl;
+    if ($openSleepLog === null && empty($sl['wake_time'])) {
+        $openSleepLog = $sl;
+    }
 }
 $userPrefsArr = !empty($user['preferences']) ? (json_decode((string)$user['preferences'], true) ?: []) : [];
 $sleepTarget = (string)($userPrefsArr['sleep_target'] ?? '22:30');
@@ -164,9 +168,9 @@ require_once __DIR__ . '/includes/layout-start.php';
             </p>
         </div>
         <div class="flex items-center gap-2">
-            <button type="button" onclick="openNightSleepCard()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50 transition cursor-pointer" title="Log tonight's sleep time">
-                <i data-lucide="moon" class="w-3.5 h-3.5"></i>
-                <span>Sleep</span>
+            <button type="button" onclick="openNightSleepCard(false)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50 transition cursor-pointer" title="Log sleep or wake-up time">
+                <i data-lucide="<?= $openSleepLog ? 'sunrise' : 'moon' ?>" class="w-3.5 h-3.5"></i>
+                <span><?= $openSleepLog ? 'Log Wake-up' : 'Sleep' ?></span>
             </button>
             <?php if (!empty($userFeatures['plan'])): ?>
                 <a href="plan-tomorrow.php" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50 transition cursor-pointer">
@@ -209,32 +213,46 @@ require_once __DIR__ . '/includes/layout-start.php';
         </div>
     <?php endif; ?>
 
-    <!-- Night Bedtime Prompt (auto-shows from 8 PM to 5 AM client local time until logged, or when toggled) -->
-    <div id="night-sleep-card" class="hidden rounded-2xl bg-white dark:bg-[#18181b] shadow-card p-5 space-y-3.5">
+    <!-- Sleep & Wake-Up Card (shows Going to Sleep at night, then flips Wake-Up right to the front once sleep is toggled) -->
+    <div id="night-sleep-card" class="<?= $openSleepLog ? '' : 'hidden ' ?>rounded-2xl bg-white dark:bg-[#18181b] shadow-card p-5 space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-xl bg-zinc-100 dark:bg-[#202023] text-zinc-700 dark:text-zinc-200 flex items-center justify-center shrink-0">
-                    <i data-lucide="moon" class="w-4 h-4"></i>
+                <div id="sleep-card-icon-box" class="w-8 h-8 rounded-xl bg-zinc-100 dark:bg-[#202023] text-zinc-700 dark:text-zinc-200 flex items-center justify-center shrink-0">
+                    <i data-lucide="<?= $openSleepLog ? 'sunrise' : 'moon' ?>" class="w-4 h-4"></i>
                 </div>
                 <div>
-                    <h2 class="text-sm font-semibold text-zinc-900 dark:text-white" id="night-sleep-heading">Heading to sleep tonight?</h2>
+                    <h2 class="text-sm font-semibold text-zinc-900 dark:text-white" id="night-sleep-heading">
+                        <?= $openSleepLog ? 'Log Wake-up Time' : 'Going to sleep?' ?>
+                    </h2>
                     <p class="text-[11px] text-zinc-400" id="night-sleep-sub">
-                        Target bedtime: <?= e(date('g:i A', strtotime('2026-01-01 ' . $sleepTarget))) ?> &middot; Log what time you hit the bed
+                        <?php if ($openSleepLog): ?>
+                            Went to sleep on <?= formatDate($openSleepLog['sleep_date'], 'M j') ?> at <?= e(date('g:i A', strtotime('2026-01-01 ' . $openSleepLog['bedtime']))) ?>
+                        <?php else: ?>
+                            Target bedtime: <?= e(date('g:i A', strtotime('2026-01-01 ' . $sleepTarget))) ?> &middot; Toggling sets wake-up ready up front
+                        <?php endif; ?>
                     </p>
                 </div>
             </div>
-            <button type="button" onclick="document.getElementById('night-sleep-card').classList.add('hidden')" class="w-7 h-7 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 flex items-center justify-center cursor-pointer" title="Hide for now">
-                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-            </button>
+            <div class="flex items-center gap-2">
+                <?php if ($openSleepLog): ?>
+                    <button type="button" onclick="switchSleepCardToBedtime()" class="text-[11px] text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 underline cursor-pointer">
+                        Edit bedtime
+                    </button>
+                <?php endif; ?>
+                <button type="button" onclick="document.getElementById('night-sleep-card').classList.add('hidden')" class="w-7 h-7 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 flex items-center justify-center cursor-pointer" title="Hide for now">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
         </div>
 
-        <form action="actions.php?action=log_sleep" method="POST" class="space-y-3">
+        <!-- Panel 1: Log Going-to-Sleep (Night) -->
+        <form id="sleep-bedtime-form" action="actions.php?action=log_sleep" method="POST" class="<?= $openSleepLog ? 'hidden ' : '' ?>space-y-3">
             <?= csrfField() ?>
-            <input type="hidden" name="sleep_date" id="night-sleep-date" value="<?= e($today) ?>">
+            <input type="hidden" name="sleep_date" id="night-sleep-date" value="<?= e($openSleepLog['sleep_date'] ?? $today) ?>">
             <input type="hidden" name="redirect_to" value="index.php">
 
             <div class="flex flex-wrap items-center gap-2">
-                <input type="time" name="bedtime" id="night-sleep-time" required class="rounded-xl bg-zinc-100/70 dark:bg-[#202023] px-3 py-2 text-xs font-mono font-semibold text-zinc-900 dark:text-white border-0 focus:outline-none">
+                <input type="time" name="bedtime" id="night-sleep-time" value="<?= e($openSleepLog['bedtime'] ?? '') ?>" required class="rounded-xl bg-zinc-100/70 dark:bg-[#202023] px-3 py-2 text-xs font-mono font-semibold text-zinc-900 dark:text-white border-0 focus:outline-none">
                 <button type="button" onclick="setNightSleepNow()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-100 dark:bg-[#202023] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer">Now</button>
                 <button type="button" onclick="setNightSleepPreset('22:30')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono bg-zinc-100 dark:bg-[#202023] text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer">10:30 PM</button>
                 <button type="button" onclick="setNightSleepPreset('23:00')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono bg-zinc-100 dark:bg-[#202023] text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer">11:00 PM</button>
@@ -243,9 +261,28 @@ require_once __DIR__ . '/includes/layout-start.php';
             </div>
 
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                <input type="text" name="note" id="night-sleep-note" placeholder="Optional note (e.g. phone away, 5 AM alarm set...)" class="flex-1 rounded-xl bg-zinc-100/70 dark:bg-[#202023] px-3 py-2 text-xs text-zinc-900 dark:text-white border-0 focus:outline-none">
+                <input type="text" name="note" id="night-sleep-note" value="<?= e($openSleepLog['note'] ?? '') ?>" placeholder="Optional note (e.g. phone away, 5 AM alarm set...)" class="flex-1 rounded-xl bg-zinc-100/70 dark:bg-[#202023] px-3 py-2 text-xs text-zinc-900 dark:text-white border-0 focus:outline-none">
                 <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 shadow-xs cursor-pointer shrink-0">
-                    Log Bedtime &amp; Goodnight
+                    Going to Sleep
+                </button>
+            </div>
+        </form>
+
+        <!-- Panel 2: Log Wake-up (Automatically brought to front after Going to Sleep is toggled) -->
+        <form id="sleep-wakeup-form" action="actions.php?action=log_wakeup" method="POST" class="<?= $openSleepLog ? '' : 'hidden ' ?>space-y-3">
+            <?= csrfField() ?>
+            <input type="hidden" name="sleep_date" id="wakeup-sleep-date" value="<?= e($openSleepLog['sleep_date'] ?? $yesterday) ?>">
+            <input type="hidden" name="redirect_to" value="index.php">
+
+            <div class="flex flex-wrap items-center gap-2">
+                <input type="time" name="wake_time" id="wakeup-sleep-time" required class="rounded-xl bg-zinc-100/70 dark:bg-[#202023] px-3 py-2 text-xs font-mono font-semibold text-zinc-900 dark:text-white border-0 focus:outline-none">
+                <button type="button" onclick="setWakeupNow()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-100 dark:bg-[#202023] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer">Now</button>
+                <button type="button" onclick="setWakeupPreset('05:00')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono bg-zinc-100 dark:bg-[#202023] text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer">5:00 AM</button>
+                <button type="button" onclick="setWakeupPreset('05:30')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono bg-zinc-100 dark:bg-[#202023] text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer">5:30 AM</button>
+                <button type="button" onclick="setWakeupPreset('06:00')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono bg-zinc-100 dark:bg-[#202023] text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer">6:00 AM</button>
+                <button type="button" onclick="setWakeupPreset('07:00')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono bg-zinc-100 dark:bg-[#202023] text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer">7:00 AM</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs cursor-pointer shrink-0 ml-auto">
+                    Log Wake-up
                 </button>
             </div>
         </form>
@@ -708,6 +745,7 @@ function openDashMissModal(id, title, reason) {
 
 <script>
 const DOTO_SLEEP_LOGS = <?= json_encode($sleepLogsByDate, JSON_UNESCAPED_UNICODE) ?>;
+const DOTO_HAS_OPEN_SLEEP = <?= $openSleepLog ? 'true' : 'false' ?>;
 
 function getLocalNightDateAndTime() {
     const d = new Date();
@@ -737,12 +775,38 @@ function setNightSleepPreset(hhmm) {
     if (tEl) tEl.value = hhmm;
 }
 
+function setWakeupNow() {
+    const info = getLocalNightDateAndTime();
+    const wEl = document.getElementById('wakeup-sleep-time');
+    if (wEl) wEl.value = info.hhmm;
+}
+
+function setWakeupPreset(hhmm) {
+    const wEl = document.getElementById('wakeup-sleep-time');
+    if (wEl) wEl.value = hhmm;
+}
+
+function switchSleepCardToBedtime() {
+    const bedForm = document.getElementById('sleep-bedtime-form');
+    const wakeForm = document.getElementById('sleep-wakeup-form');
+    const heading = document.getElementById('night-sleep-heading');
+    if (bedForm) bedForm.classList.remove('hidden');
+    if (wakeForm) wakeForm.classList.add('hidden');
+    if (heading) heading.textContent = 'Update bedtime';
+}
+
 function openNightSleepCard(autoOnly = false) {
     const card = document.getElementById('night-sleep-card');
     if (!card) return;
     const info = getLocalNightDateAndTime();
-    const existing = DOTO_SLEEP_LOGS[info.sleepDate] || null;
 
+    if (DOTO_HAS_OPEN_SLEEP) {
+        setWakeupNow();
+        card.classList.remove('hidden');
+        return;
+    }
+
+    const existing = DOTO_SLEEP_LOGS[info.sleepDate] || null;
     if (autoOnly && (info.hour < 20 && info.hour >= 5)) {
         return;
     }
@@ -758,7 +822,7 @@ function openNightSleepCard(autoOnly = false) {
     }
     const heading = document.getElementById('night-sleep-heading');
     if (heading) {
-        heading.textContent = existing ? 'Tonight\'s bedtime logged (' + existing.bedtime + ')' : 'Heading to sleep tonight?';
+        heading.textContent = existing ? 'Tonight\'s sleep (' + existing.bedtime + ')' : 'Going to sleep?';
     }
     card.classList.remove('hidden');
 }

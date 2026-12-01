@@ -481,12 +481,13 @@ function restoreUserWorkspace(PDO $db, string $userId, array $payload): array
         }
 
         // 12. Night Sleep Logs
-        $insSleep = $db->prepare('INSERT INTO sleep_logs (id, user_id, sleep_date, bedtime, note, logged_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+        $insSleep = $db->prepare('INSERT INTO sleep_logs (id, user_id, sleep_date, bedtime, wake_time, note, logged_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
         foreach ($d['sleep_logs'] ?? [] as $row) {
             if (empty($row['id']) || empty($row['sleep_date']) || empty($row['bedtime'])) continue;
             $insSleep->execute([
                 (string)$row['id'], $userId, (string)$row['sleep_date'], (string)$row['bedtime'],
-                $row['note'] ?? null, $row['logged_at'] ?? $now, $row['created_at'] ?? $now, $row['updated_at'] ?? $now,
+                $row['wake_time'] ?? null, $row['note'] ?? null, $row['logged_at'] ?? $now,
+                $row['created_at'] ?? $now, $row['updated_at'] ?? $now,
             ]);
         }
 

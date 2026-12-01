@@ -1055,10 +1055,11 @@ try {
             break;
         }
 
-        // --- NIGHT SLEEP / BEDTIME LOGGING ---
+        // --- NIGHT SLEEP & WAKE-UP LOGGING ---
         case 'log_sleep': {
             $sleepDate = trim($_POST['sleep_date'] ?? '');
             $bedtime = trim($_POST['bedtime'] ?? '');
+            $wakeTime = trim($_POST['wake_time'] ?? '');
             $note = !empty($_POST['note']) ? trim($_POST['note']) : null;
 
             if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $sleepDate)) {
@@ -1068,22 +1069,69 @@ try {
             if (!preg_match('/^\d{2}:\d{2}$/', $bedtime)) {
                 respond(false, 'Please provide a valid bedtime (HH:MM).');
             }
+            $validWake = preg_match('/^\d{2}:\d{2}$/', $wakeTime) ? $wakeTime : null;
 
             $now = date('Y-m-d H:i:s');
-            $chk = $db->prepare('SELECT id FROM sleep_logs WHERE user_id = ? AND sleep_date = ? LIMIT 1');
+            $chk = $db->prepare('SELECT id, wake_time FROM sleep_logs WHERE user_id = ? AND sleep_date = ? LIMIT 1');
             $chk->execute([$userId, $sleepDate]);
-            $existingId = $chk->fetchColumn();
+            $existing = $chk->fetch();
 
-            if ($existingId) {
-                $db->prepare('UPDATE sleep_logs SET bedtime = ?, note = ?, logged_at = ?, updated_at = ? WHERE id = ? AND user_id = ?')
-                   ->execute([$bedtime, $note, $now, $now, $existingId, $userId]);
+            if ($existing) {
+                $finalWake = $validWake ?? ($existing['wake_time'] ?: null);
+                $db->prepare('UPDATE sleep_logs SET bedtime = ?, wake_time = ?, note = ?, logged_at = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+                   ->execute([$bedtime, $finalWake, $note, $now, $now, $existing['id'], $userId]);
             } else {
-                $db->prepare('INSERT INTO sleep_logs (id, user_id, sleep_date, bedtime, note, logged_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-                   ->execute([Database::uuid(), $userId, $sleepDate, $bedtime, $note, $now, $now, $now]);
+                $db->prepare('INSERT INTO sleep_logs (id, user_id, sleep_date, bedtime, wake_time, note, logged_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                   ->execute([Database::uuid(), $userId, $sleepDate, $bedtime, $validWake, $note, $now, $now, $now]);
             }
 
             $pretty = date('g:i A', strtotime($sleepDate . ' ' . $bedtime));
-            respond(true, 'Goodnight! Bedtime logged at ' . $pretty);
+            respond(true, 'Sleep started at ' . $pretty . '. Wake-up check-in is queued!');
+            break;
+        }
+
+        case 'log_wakeup': {
+            $sleepDate = trim($_POST['sleep_date'] ?? '');
+            $wakeTime = trim($_POST['wake_time'] ?? '');
+            if (!preg_match('/^\d{2}:\d{2}$/', $wakeTime)) {
+                respond(false, 'Please provide a valid wake-up time (HH:MM).');
+            }
+
+            $row = null;
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $sleepDate)) {
+                $s = $db->prepare('SELECT * FROM sleep_logs WHERE user_id = ? AND sleep_date = ? LIMIT 1');
+                $s->execute([$userId, $sleepDate]);
+                $row = $s->fetch() ?: null;
+            }
+            if (!$row) {
+                $s = $db->prepare('SELECT * FROM sleep_logs WHERE user_id = ? AND wake_time IS NULL ORDER BY sleep_date DESC LIMIT 1');
+                $s->execute([$userId]);
+                $row = $s->fetch() ?: null;
+            }
+
+            $now = date('Y-m-d H:i:s');
+            if ($row) {
+                $db->prepare('UPDATE sleep_logs SET wake_time = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+                   ->execute([$wakeTime, $now, $row['id'], $userId]);
+
+                [$bh, $bm] = array_map('intval', explode(':', $row['bedtime']));
+                [$wh, $wm] = array_map('intval', explode(':', $wakeTime));
+                $bMin = $bh * 60 + $bm;
+                $wMin = $wh * 60 + $wm;
+                if ($wMin <= $bMin) {
+                    $wMin += 1440;
+                }
+                $dur = $wMin - $bMin;
+                $durStr = intdiv($dur, 60) . 'h ' . ($dur % 60) . 'm';
+                $prettyWake = date('g:i A', strtotime('2026-01-01 ' . $wakeTime));
+                respond(true, "Good morning! Woke up at {$prettyWake} ({$durStr} sleep).");
+            } else {
+                $targetDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $sleepDate) ? $sleepDate : getYesterdayDate();
+                $db->prepare('INSERT INTO sleep_logs (id, user_id, sleep_date, bedtime, wake_time, logged_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+                   ->execute([Database::uuid(), $userId, $targetDate, '23:00', $wakeTime, $now, $now, $now]);
+                $prettyWake = date('g:i A', strtotime('2026-01-01 ' . $wakeTime));
+                respond(true, "Good morning! Wake-up logged at {$prettyWake}.");
+            }
             break;
         }
 

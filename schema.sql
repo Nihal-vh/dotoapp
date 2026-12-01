@@ -343,6 +343,7 @@ CREATE TABLE `sleep_logs` (
   `user_id` VARCHAR(36) NOT NULL,
   `sleep_date` DATE NOT NULL,
   `bedtime` VARCHAR(10) NOT NULL,
+  `wake_time` VARCHAR(10) DEFAULT NULL,
   `note` TEXT DEFAULT NULL,
   `logged_at` DATETIME NOT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

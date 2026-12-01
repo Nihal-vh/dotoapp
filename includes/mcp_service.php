@@ -455,15 +455,28 @@ function getMcpToolsCatalog(): array
         ],
         [
             'name' => 'log_sleep_time',
-            'description' => 'Log the bedtime (HH:MM) the user is going to sleep on a given night.',
+            'description' => 'Log bedtime (and optional wake_time) in 24h HH:MM for a given night.',
             'inputSchema' => [
                 'type' => 'object',
                 'properties' => [
                     'sleep_date' => ['type' => 'string', 'description' => 'YYYY-MM-DD (defaults to tonight / logical night)'],
                     'bedtime' => ['type' => 'string', 'description' => '24h HH:MM (e.g. 22:45 or 00:15)'],
+                    'wake_time' => ['type' => 'string', 'description' => 'Optional wake-up 24h HH:MM'],
                     'note' => ['type' => 'string'],
                 ],
                 'required' => ['bedtime'],
+            ],
+        ],
+        [
+            'name' => 'log_wakeup_time',
+            'description' => 'Log wake-up time (HH:MM) for an open sleep log or specified night, calculating sleep duration.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'wake_time' => ['type' => 'string', 'description' => '24h HH:MM (e.g. 05:30)'],
+                    'sleep_date' => ['type' => 'string', 'description' => 'Optional YYYY-MM-DD (defaults to open sleep log)'],
+                ],
+                'required' => ['wake_time'],
             ],
         ],
     ];
@@ -1248,25 +1261,53 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
         case 'log_sleep_time': {
             $bedtime = trim((string)($args['bedtime'] ?? ''));
             if (!preg_match('/^\d{2}:\d{2}$/', $bedtime)) throw new InvalidArgumentException('bedtime must be HH:MM (24h).');
+            $wakeTime = trim((string)($args['wake_time'] ?? ''));
+            $validWake = preg_match('/^\d{2}:\d{2}$/', $wakeTime) ? $wakeTime : null;
             $sleepDate = trim((string)($args['sleep_date'] ?? ''));
             if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $sleepDate)) {
                 $sleepDate = ((int)date('G') < 5) ? getYesterdayDate() : $today;
             }
             $note = !empty($args['note']) ? trim((string)$args['note']) : null;
 
-            $chk = $db->prepare('SELECT id FROM sleep_logs WHERE user_id = ? AND sleep_date = ? LIMIT 1');
+            $chk = $db->prepare('SELECT id, wake_time FROM sleep_logs WHERE user_id = ? AND sleep_date = ? LIMIT 1');
             $chk->execute([$userId, $sleepDate]);
-            $eid = $chk->fetchColumn();
-            if ($eid) {
-                $db->prepare('UPDATE sleep_logs SET bedtime = ?, note = ?, logged_at = ?, updated_at = ? WHERE id = ?')
-                   ->execute([$bedtime, $note, $now, $now, $eid]);
+            $existing = $chk->fetch();
+            if ($existing) {
+                $finalWake = $validWake ?? ($existing['wake_time'] ?: null);
+                $db->prepare('UPDATE sleep_logs SET bedtime = ?, wake_time = ?, note = ?, logged_at = ?, updated_at = ? WHERE id = ?')
+                   ->execute([$bedtime, $finalWake, $note, $now, $now, $existing['id']]);
             } else {
-                $db->prepare('INSERT INTO sleep_logs (id, user_id, sleep_date, bedtime, note, logged_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-                   ->execute([Database::uuid(), $userId, $sleepDate, $bedtime, $note, $now, $now, $now]);
+                $db->prepare('INSERT INTO sleep_logs (id, user_id, sleep_date, bedtime, wake_time, note, logged_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                   ->execute([Database::uuid(), $userId, $sleepDate, $bedtime, $validWake, $note, $now, $now, $now]);
             }
             $stmt = $db->prepare('SELECT * FROM sleep_logs WHERE user_id = ? AND sleep_date = ? LIMIT 1');
             $stmt->execute([$userId, $sleepDate]);
             return ['logged' => $stmt->fetch()];
+        }
+
+        case 'log_wakeup_time': {
+            $wakeTime = trim((string)($args['wake_time'] ?? ''));
+            if (!preg_match('/^\d{2}:\d{2}$/', $wakeTime)) throw new InvalidArgumentException('wake_time must be HH:MM (24h).');
+            $sleepDate = trim((string)($args['sleep_date'] ?? ''));
+
+            $row = null;
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $sleepDate)) {
+                $s = $db->prepare('SELECT * FROM sleep_logs WHERE user_id = ? AND sleep_date = ? LIMIT 1');
+                $s->execute([$userId, $sleepDate]);
+                $row = $s->fetch() ?: null;
+            }
+            if (!$row) {
+                $s = $db->prepare('SELECT * FROM sleep_logs WHERE user_id = ? AND wake_time IS NULL ORDER BY sleep_date DESC LIMIT 1');
+                $s->execute([$userId]);
+                $row = $s->fetch() ?: null;
+            }
+            if ($row) {
+                $db->prepare('UPDATE sleep_logs SET wake_time = ?, updated_at = ? WHERE id = ?')->execute([$wakeTime, $now, $row['id']]);
+                $s = $db->prepare('SELECT * FROM sleep_logs WHERE id = ?');
+                $s->execute([$row['id']]);
+                return ['logged' => $s->fetch()];
+            }
+            throw new InvalidArgumentException('No matching sleep log found. Log bedtime first with log_sleep_time.');
         }
 
         default:

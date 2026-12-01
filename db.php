@@ -67,9 +67,10 @@ class Database
             $hasOAuth = (bool)$pdo->query("SHOW TABLES LIKE 'oauth_codes'")->fetchColumn();
             $hasHabits = (bool)$pdo->query("SHOW TABLES LIKE 'habit_logs'")->fetchColumn();
             $hasSleep = (bool)$pdo->query("SHOW TABLES LIKE 'sleep_logs'")->fetchColumn();
+            $hasWakeTime = $hasSleep && (bool)$pdo->query("SHOW COLUMNS FROM `sleep_logs` LIKE 'wake_time'")->fetchColumn();
             $hasProjectType = (bool)$pdo->query("SHOW COLUMNS FROM `projects` LIKE 'project_type'")->fetchColumn();
             $hasProjectScope = (bool)$pdo->query("SHOW COLUMNS FROM `projects` LIKE 'project_scope'")->fetchColumn();
-            if ($hasIdeas && $hasOAuth && $hasHabits && $hasSleep && $hasProjectType && $hasProjectScope) {
+            if ($hasIdeas && $hasOAuth && $hasHabits && $hasSleep && $hasWakeTime && $hasProjectType && $hasProjectScope) {
                 return;
             }
             if (!$hasProjectType) {
@@ -201,6 +202,7 @@ class Database
               `user_id` VARCHAR(36) NOT NULL,
               `sleep_date` DATE NOT NULL,
               `bedtime` VARCHAR(10) NOT NULL,
+              `wake_time` VARCHAR(10) DEFAULT NULL,
               `note` TEXT DEFAULT NULL,
               `logged_at` DATETIME NOT NULL,
               `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -210,6 +212,9 @@ class Database
               KEY `idx_sleep_user_date` (`user_id`, `sleep_date`),
               CONSTRAINT `fk_sleep_logs_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            if ($hasSleep && !$hasWakeTime) {
+                $pdo->exec("ALTER TABLE `sleep_logs` ADD COLUMN `wake_time` VARCHAR(10) DEFAULT NULL AFTER `bedtime`");
+            }
         } catch (Throwable $e) {
             error_log('MySQL schema auto-migration warning: ' . $e->getMessage());
         }
@@ -249,6 +254,10 @@ class Database
         if (!in_array('project_scope', $projCols, true)) {
             $pdo->exec("ALTER TABLE projects ADD COLUMN project_scope TEXT NOT NULL DEFAULT 'personal'");
             $pdo->exec("ALTER TABLE projects ADD COLUMN client_name TEXT DEFAULT NULL");
+        }
+        $sleepCols = $pdo->query("PRAGMA table_info(sleep_logs)")->fetchAll(PDO::FETCH_COLUMN, 1);
+        if (!empty($sleepCols) && !in_array('wake_time', $sleepCols, true)) {
+            $pdo->exec("ALTER TABLE sleep_logs ADD COLUMN wake_time TEXT DEFAULT NULL");
         }
 
         self::$activeDriver = 'sqlite';
