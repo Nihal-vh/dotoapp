@@ -353,7 +353,7 @@ if ($cfg['cron_key'] !== '') {
 require_once __DIR__ . '/includes/layout-start.php';
 ?>
 
-<div class="w-full max-w-5xl space-y-6">
+<div class="w-full space-y-6 min-w-0">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
