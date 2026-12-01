@@ -472,3 +472,73 @@ function authenticateMcpToken(PDO $db, string $token): ?array
     }
     return null;
 }
+
+/**
+ * Resolves the canonical public base URL for this installation (e.g. https://nihvhdoto.syntista.com).
+ */
+function getAppBaseUrl(): string
+{
+    $scheme = isRequestHttps() ? 'https' : 'http';
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $scriptName = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '/index.php'));
+    $dir = rtrim(dirname($scriptName), '/');
+    return $scheme . '://' . $host . ($dir === '' || $dir === '.' ? '' : $dir);
+}
+
+/**
+ * Signs an OAuth 2.1 HS256 JWT token (`access` or `refresh`) using the server secret.
+ */
+function createOAuthJwtToken(string $type, string $userId, string $clientId, string $scope, string $passwordHash, int $ttlSeconds): string
+{
+    $now = time();
+    $header = base64UrlEncode(json_encode(['alg' => 'HS256', 'typ' => 'JWT'], JSON_UNESCAPED_SLASHES));
+    $payload = base64UrlEncode(json_encode([
+        'typ' => $type,
+        'sub' => $userId,
+        'cid' => $clientId,
+        'scope' => $scope,
+        'pwv' => substr(hash('sha256', $passwordHash), 0, 12),
+        'iat' => $now,
+        'exp' => $now + $ttlSeconds,
+    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+
+    $signature = base64UrlEncode(hash_hmac('sha256', "$header.$payload", getAuthSecret(), true));
+    return "$header.$payload.$signature";
+}
+
+/**
+ * Authenticates an OAuth 2.1 access token (`doto_oauth_access`) OR a static MCP Bearer token (`doto_mcp_...`).
+ */
+function authenticateMcpOrOAuthToken(PDO $db, string $token): ?array
+{
+    $token = trim($token);
+    if ($token === '') {
+        return null;
+    }
+
+    if (str_starts_with($token, 'doto_mcp_')) {
+        return authenticateMcpToken($db, $token);
+    }
+
+    $claims = verifyAuthJwt($token);
+    if (!$claims || ($claims['typ'] ?? '') !== 'doto_oauth_access' || empty($claims['sub'])) {
+        return null;
+    }
+
+    $stmt = $db->prepare('SELECT id, email, name, avatar_url, preferences, password_hash, created_at FROM users WHERE id = ? LIMIT 1');
+    $stmt->execute([(string)$claims['sub']]);
+    $user = $stmt->fetch();
+    if (!$user) {
+        return null;
+    }
+
+    if (!empty($claims['pwv'])) {
+        $expectedPwv = substr(hash('sha256', (string)$user['password_hash']), 0, 12);
+        if (!hash_equals($expectedPwv, (string)$claims['pwv'])) {
+            return null;
+        }
+    }
+
+    unset($user['password_hash']);
+    return $user;
+}

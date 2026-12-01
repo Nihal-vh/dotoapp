@@ -8,11 +8,16 @@ DirectoryIndex index.php index.html
 # PWA Manifest MIME Type
 AddType application/manifest+json .webmanifest
 
-# Pass Authorization header through Apache/FastCGI/Hostinger PHP handlers for MCP Bearer auth
+# Pass Authorization header & expose OAuth 2.1 discovery endpoints for Gemini / MCP clients
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    RewriteRule ^\.well-known/oauth-protected-resource(/.*)?$ oauth.php?action=protected_resource [QSA,L]
+    RewriteRule ^\.well-known/oauth-authorization-server(/.*)?$ oauth.php?action=as_metadata [QSA,L]
+    RewriteRule ^\.well-known/openid-configuration(/.*)?$ oauth.php?action=as_metadata [QSA,L]
+    RewriteRule ^oauth/(authorize|token|register)/?$ oauth.php?action=$1 [QSA,L]
 </IfModule>
 
 # Protect sensitive configuration files, SQL schemas, CLI bridges, Dockerfiles, and SQLite databases

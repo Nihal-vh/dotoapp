@@ -11,6 +11,12 @@ $features = getUserFeatures($user);
 $mcpMeta = getUserMcpMeta($user);
 $newMcpToken = $_SESSION['new_mcp_token'] ?? null;
 unset($_SESSION['new_mcp_token']);
+$newOAuthClient = $_SESSION['new_oauth_client'] ?? null;
+unset($_SESSION['new_oauth_client']);
+
+$oauthStmt = Database::getInstance()->prepare('SELECT id, client_id, client_name, redirect_uris, created_at FROM oauth_clients WHERE user_id = ? ORDER BY created_at DESC');
+$oauthStmt->execute([$user['id']]);
+$oauthClients = $oauthStmt->fetchAll();
 
 $scheme = isRequestHttps() ? 'https' : 'http';
 $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
@@ -367,6 +373,69 @@ require_once __DIR__ . '/includes/layout-start.php';
                             </button>
                         </form>
                     <?php endif; ?>
+                </div>
+
+                <!-- Gemini Web App (OAuth 2.1 Connected Apps) -->
+                <div class="pt-4 border-t border-zinc-100 dark:border-zinc-800/60 space-y-3">
+                    <div>
+                        <div class="text-xs font-semibold text-zinc-900 dark:text-white">Gemini Web App &middot; OAuth 2.1 Connected App</div>
+                        <p class="text-[11px] text-zinc-400 mt-0.5">
+                            In Gemini &rarr; Connected Apps &rarr; <strong>+ Custom</strong>, enter the MCP URL above. Leave Additional settings blank for auto-registration, or create a Client ID &amp; Secret below.
+                        </p>
+                    </div>
+
+                    <?php if ($newOAuthClient): ?>
+                        <div class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 space-y-2">
+                            <div class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                Copy your OAuth Client credentials into Gemini (Secret shown once):
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <input type="text" readonly id="oauth-new-id" value="<?= e($newOAuthClient['client_id']) ?>" class="flex-1 min-w-0 rounded-lg bg-white dark:bg-[#18181b] px-2.5 py-1.5 text-[11px] font-mono text-zinc-900 dark:text-white border-0">
+                                <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('oauth-new-id').value); if(window.showToast) window.showToast('Client ID copied', 'success');" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 cursor-pointer shrink-0">
+                                    Copy ID
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <input type="text" readonly id="oauth-new-secret" value="<?= e($newOAuthClient['client_secret']) ?>" class="flex-1 min-w-0 rounded-lg bg-white dark:bg-[#18181b] px-2.5 py-1.5 text-[11px] font-mono text-zinc-900 dark:text-white border-0">
+                                <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('oauth-new-secret').value); if(window.showToast) window.showToast('Client Secret copied', 'success');" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 cursor-pointer shrink-0">
+                                    Copy Secret
+                                </button>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($oauthClients)): ?>
+                        <div class="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+                            <?php foreach ($oauthClients as $oc): ?>
+                                <div class="py-2 flex items-center justify-between gap-2 text-xs">
+                                    <div class="min-w-0">
+                                        <div class="font-medium text-zinc-800 dark:text-zinc-200 truncate"><?= e($oc['client_name']) ?></div>
+                                        <div class="font-mono text-[10px] text-zinc-400 truncate"><?= e($oc['client_id']) ?></div>
+                                    </div>
+                                    <form action="actions.php?action=delete_oauth_client" method="POST">
+                                        <?= csrfField() ?>
+                                        <input type="hidden" name="id" value="<?= e($oc['id']) ?>">
+                                        <input type="hidden" name="redirect_to" value="profile.php">
+                                        <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] text-zinc-500 hover:text-rose-500 cursor-pointer">
+                                            Remove
+                                        </button>
+                                    </form>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+
+                    <form action="actions.php?action=create_oauth_client" method="POST" class="space-y-2 p-3 rounded-xl bg-zinc-50 dark:bg-[#202023]">
+                        <?= csrfField() ?>
+                        <input type="hidden" name="redirect_to" value="profile.php">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input type="text" name="client_name" value="Gemini Web App" placeholder="Client name" class="rounded-lg bg-white dark:bg-[#18181b] px-2.5 py-1.5 text-xs text-zinc-900 dark:text-white border-0 focus:outline-none">
+                            <input type="text" name="redirect_uri" placeholder="Redirect URI (optional · Google URIs auto-allowed)" class="rounded-lg bg-white dark:bg-[#18181b] px-2.5 py-1.5 text-xs font-mono text-zinc-900 dark:text-white border-0 focus:outline-none">
+                        </div>
+                        <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer">
+                            Create Gemini OAuth Client
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>

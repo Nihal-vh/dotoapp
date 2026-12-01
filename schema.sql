@@ -271,4 +271,36 @@ CREATE TABLE `ideas` (
   CONSTRAINT `fk_ideas_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 16. Table structure for table `oauth_clients` (MCP / Gemini OAuth 2.1 Clients)
+CREATE TABLE `oauth_clients` (
+  `id` VARCHAR(36) NOT NULL,
+  `user_id` VARCHAR(36) DEFAULT NULL,
+  `client_id` VARCHAR(128) NOT NULL,
+  `client_secret_hash` VARCHAR(255) DEFAULT NULL,
+  `client_name` VARCHAR(191) NOT NULL DEFAULT 'Gemini MCP Client',
+  `redirect_uris` TEXT NOT NULL,
+  `is_dynamic` TINYINT(1) NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_oauth_client_id` (`client_id`),
+  CONSTRAINT `fk_oauth_clients_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 17. Table structure for table `oauth_codes` (Single-use OAuth 2.1 PKCE Authorization Codes)
+CREATE TABLE `oauth_codes` (
+  `id` VARCHAR(36) NOT NULL,
+  `code_hash` VARCHAR(128) NOT NULL,
+  `client_id` VARCHAR(128) NOT NULL,
+  `user_id` VARCHAR(36) NOT NULL,
+  `redirect_uri` TEXT NOT NULL,
+  `scope` VARCHAR(255) NOT NULL DEFAULT 'doto:read doto:write',
+  `code_challenge` VARCHAR(255) DEFAULT NULL,
+  `code_challenge_method` VARCHAR(20) DEFAULT NULL,
+  `expires_at` DATETIME NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_oauth_code_hash` (`code_hash`),
+  CONSTRAINT `fk_oauth_codes_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET FOREIGN_KEY_CHECKS = 1;

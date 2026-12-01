@@ -55,16 +55,17 @@ function extractIncomingMcpToken(): string
 
 $db = Database::getInstance();
 $token = extractIncomingMcpToken();
-$user = authenticateMcpToken($db, $token);
+$user = authenticateMcpOrOAuthToken($db, $token);
 
 if (!$user) {
-    header('WWW-Authenticate: Bearer realm="DOTO MCP"');
+    $resourceMetadataUrl = getAppBaseUrl() . '/.well-known/oauth-protected-resource';
+    header('WWW-Authenticate: Bearer realm="DOTO MCP", resource_metadata="' . $resourceMetadataUrl . '", scope="doto:read doto:write"');
     jsonResponse([
         'jsonrpc' => '2.0',
         'id' => null,
         'error' => [
             'code' => -32001,
-            'message' => 'Unauthorized. Generate an MCP API token in DOTO Profile and pass it as Authorization: Bearer <token>.',
+            'message' => 'Unauthorized. Authenticate via OAuth 2.1 or Bearer token.',
         ],
     ], 401);
 }

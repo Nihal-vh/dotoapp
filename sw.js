@@ -96,6 +96,9 @@ self.addEventListener('fetch', (event) => {
         (url.pathname.endsWith('/actions.php') ||
          url.pathname.endsWith('/backups.php') ||
          url.pathname.endsWith('/mcp.php') ||
+         url.pathname.endsWith('/oauth.php') ||
+         url.pathname.includes('/oauth/') ||
+         url.pathname.includes('/.well-known/') ||
          url.pathname.endsWith('/logout.php') ||
          url.pathname.endsWith('/install.php'))
     ) {

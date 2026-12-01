@@ -655,6 +655,38 @@ try {
             break;
         }
 
+        case 'create_oauth_client': {
+            $clientName = trim((string)($_POST['client_name'] ?? 'Gemini Connected App'));
+            if ($clientName === '') {
+                $clientName = 'Gemini Connected App';
+            }
+            $redirectInput = trim((string)($_POST['redirect_uri'] ?? ''));
+            $uris = $redirectInput !== '' ? [$redirectInput] : ['*'];
+
+            $clientId = 'doto_client_' . bin2hex(random_bytes(12));
+            $clientSecret = 'doto_secret_' . bin2hex(random_bytes(20));
+            $secretHash = password_hash($clientSecret, PASSWORD_DEFAULT);
+
+            $db->prepare('INSERT INTO oauth_clients (id, user_id, client_id, client_secret_hash, client_name, redirect_uris, is_dynamic) VALUES (?, ?, ?, ?, ?, ?, 0)')
+               ->execute([Database::uuid(), $userId, $clientId, $secretHash, substr($clientName, 0, 190), json_encode($uris)]);
+
+            $_SESSION['new_oauth_client'] = [
+                'client_name' => $clientName,
+                'client_id' => $clientId,
+                'client_secret' => $clientSecret,
+                'redirect_uris' => $uris,
+            ];
+            respond(true, 'OAuth Client created for Gemini Connected Apps. Copy Client ID & Secret below!');
+            break;
+        }
+
+        case 'delete_oauth_client': {
+            $id = trim((string)($_POST['id'] ?? ''));
+            $db->prepare('DELETE FROM oauth_clients WHERE id = ? AND user_id = ?')->execute([$id, $userId]);
+            respond(true, 'OAuth client removed.');
+            break;
+        }
+
         // --- HARDWARE PROJECT PARTS (BOM COLLECTOR) ---
         case 'create_project_part': {
             $projectId = $_POST['project_id'] ?? '';

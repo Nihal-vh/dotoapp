@@ -219,3 +219,29 @@ CREATE TABLE IF NOT EXISTS ideas (
   FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_ideas_user ON ideas (user_id, is_pinned, updated_at);
+
+CREATE TABLE IF NOT EXISTS oauth_clients (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT DEFAULT NULL,
+  client_id TEXT NOT NULL UNIQUE,
+  client_secret_hash TEXT DEFAULT NULL,
+  client_name TEXT NOT NULL DEFAULT 'Gemini MCP Client',
+  redirect_uris TEXT NOT NULL,
+  is_dynamic INTEGER NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS oauth_codes (
+  id TEXT PRIMARY KEY NOT NULL,
+  code_hash TEXT NOT NULL UNIQUE,
+  client_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  redirect_uri TEXT NOT NULL,
+  scope TEXT NOT NULL DEFAULT 'doto:read doto:write',
+  code_challenge TEXT DEFAULT NULL,
+  code_challenge_method TEXT DEFAULT NULL,
+  expires_at DATETIME NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
