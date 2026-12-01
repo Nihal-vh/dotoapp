@@ -1,6 +1,6 @@
-const SHELL_CACHE = 'doto-shell-v2';
-const PAGES_CACHE = 'doto-pages-v2';
-const ASSETS_CACHE = 'doto-assets-v2';
+const SHELL_CACHE = 'doto-shell-v3';
+const PAGES_CACHE = 'doto-pages-v3';
+const ASSETS_CACHE = 'doto-assets-v3';
 let lastPrewarmAt = 0;
 
 const CORE_SHELL_URLS = [

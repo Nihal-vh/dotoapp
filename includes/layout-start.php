@@ -135,9 +135,9 @@ $navItems = array_values(array_filter($allNavItems, function ($item) use ($userF
                 <a href="index.php" class="flex items-center gap-2 shrink-0" title="DOTO Continuity OS">
                     <div class="w-6 h-6 rounded-lg bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-950 flex items-center justify-center shadow-xs shrink-0 p-1">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M4 12C4 7.58172 7.58172 4 12 4C16.4183 4 20 7.58172 20 12C20 16.4183 16.4183 20 12 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-                            <path d="M12 8L16 12L12 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                            <circle cx="8" cy="12" r="2" fill="#10b981" />
+                            <path d="M5.5 14.5V6.8C5.5 6.08203 6.08203 5.5 6.8 5.5H11.5C15.6421 5.5 19 8.85786 19 13C19 17.1421 15.6421 20.5 11.5 20.5H9.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M9.4 13L11.2 14.8L15 10.8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                            <circle cx="5.5" cy="19.5" r="1.75" fill="#10b981"/>
                         </svg>
                     </div>
                     <div class="flex flex-col opacity-0 group-hover/rail:opacity-100 transition-opacity duration-150 whitespace-nowrap overflow-hidden">
@@ -243,9 +243,9 @@ $navItems = array_values(array_filter($allNavItems, function ($item) use ($userF
                 <div class="flex items-center gap-2.5 min-w-0">
                     <a href="index.php" class="w-7 h-7 rounded-xl bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-950 flex items-center justify-center shadow-xs shrink-0 p-1.5">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M4 12C4 7.58172 7.58172 4 12 4C16.4183 4 20 7.58172 20 12C20 16.4183 16.4183 20 12 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-                            <path d="M12 8L16 12L12 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                            <circle cx="8" cy="12" r="2" fill="#10b981" />
+                            <path d="M5.5 14.5V6.8C5.5 6.08203 6.08203 5.5 6.8 5.5H11.5C15.6421 5.5 19 8.85786 19 13C19 17.1421 15.6421 20.5 11.5 20.5H9.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M9.4 13L11.2 14.8L15 10.8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                            <circle cx="5.5" cy="19.5" r="1.75" fill="#10b981"/>
                         </svg>
                     </a>
                     <span class="font-semibold text-sm tracking-tight text-zinc-900 dark:text-white truncate"><?= e($pageTitle ?? 'DOTO') ?></span>

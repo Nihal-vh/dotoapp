@@ -18,8 +18,8 @@ $title = isset($pageTitle) ? e($pageTitle) . ' | DOTO' : 'DOTO - Next Action & C
     <meta name="theme-color" content="#f4f4f5" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
     <link rel="manifest" href="manifest.webmanifest">
-    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
-    <link rel="apple-touch-icon" sizes="192x192" href="assets/icon-192.png">
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg?v=2">
+    <link rel="apple-touch-icon" sizes="192x192" href="assets/icon-192.png?v=2">
 
     <title><?= $title ?></title>
     

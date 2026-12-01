@@ -1,6 +1,38 @@
 <svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="512" height="512" rx="120" fill="#18181b"/>
-  <path d="M106.667 256C106.667 173.509 173.509 106.667 256 106.667C338.491 106.667 405.333 173.509 405.333 256C405.333 338.491 338.491 405.333 256 405.333" stroke="#ffffff" stroke-width="44" stroke-linecap="round"/>
-  <path d="M256 176L336 256L256 336" stroke="#ffffff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="176" cy="256" r="34" fill="#10b981"/>
+  <defs>
+    <linearGradient id="bgGrad" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#222227"/>
+      <stop offset="55%" stop-color="#17171a"/>
+      <stop offset="100%" stop-color="#101012"/>
+    </linearGradient>
+    <linearGradient id="dotGrad" x1="112" y1="364" x2="160" y2="412" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <radialGradient id="emeraldGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(136 388) scale(125)">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Sculpted Obsidian Squircle Base -->
+  <rect width="512" height="512" rx="120" fill="url(#bgGrad)"/>
+  <rect x="6" y="6" width="500" height="500" rx="114" stroke="#ffffff" stroke-opacity="0.08" stroke-width="2"/>
+
+  <!-- Subtle Daily Rhythm Dial Ring -->
+  <circle cx="256" cy="256" r="188" stroke="#ffffff" stroke-opacity="0.05" stroke-width="2" stroke-dasharray="6 10"/>
+
+  <!-- Soft Emerald Focus Aura -->
+  <circle cx="136" cy="388" r="125" fill="url(#emeraldGlow)"/>
+
+  <!-- Geometric D-Portal (Today Pillar -> Tomorrow Continuity Curve) -->
+  <path d="M136 312V148C136 134.745 146.745 124 160 124H244C319.111 124 380 184.889 380 256C380 327.111 319.111 388 244 388H210"
+        stroke="#f4f4f5" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Inner Completion Checkmark (Executed Focus) -->
+  <path d="M202 260L234 292L302 220"
+        stroke="#e4e4e7" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Luminous Emerald Anchor Dot ("Do / Now") -->
+  <circle cx="136" cy="388" r="24" fill="url(#dotGrad)"/>
 </svg>
