@@ -109,6 +109,14 @@ $allNavItems = [
         'url' => 'analytics.php',
         'badge' => null
     ],
+    [
+        'id' => 'backups',
+        'feature' => null,
+        'label' => 'Backups & Cloud',
+        'icon' => 'hard-drive',
+        'url' => 'backups.php',
+        'badge' => null
+    ],
 ];
 
 $navItems = array_values(array_filter($allNavItems, function ($item) use ($userFeatures) {

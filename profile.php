@@ -234,6 +234,10 @@ require_once __DIR__ . '/includes/layout-start.php';
                     </div>
                 </div>
                 <div class="flex flex-wrap gap-2 pt-1">
+                    <a href="backups.php" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition cursor-pointer">
+                        <i data-lucide="hard-drive" class="w-3.5 h-3.5"></i>
+                        <span>Backups &amp; Cloud Sync</span>
+                    </a>
                     <button type="button" onclick="installDotoApp()" class="pwa-install-btn hidden px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 cursor-pointer">
                         Install Mobile App
                     </button>

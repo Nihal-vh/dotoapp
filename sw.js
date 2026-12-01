@@ -90,10 +90,11 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(req.url);
 
-    // Never cache action endpoints or logout
+    // Never cache action endpoints, OAuth/download backup routes, logout, or install
     if (
         url.origin === self.location.origin &&
         (url.pathname.endsWith('/actions.php') ||
+         url.pathname.endsWith('/backups.php') ||
          url.pathname.endsWith('/logout.php') ||
          url.pathname.endsWith('/install.php'))
     ) {

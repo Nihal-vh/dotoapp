@@ -83,6 +83,12 @@ if (!defined('AUTH_TTL_SECONDS')) {
 if (!defined('JWT_SECRET')) {
     define('JWT_SECRET', getenv('JWT_SECRET') ?: (getenv('APP_KEY') ?: ''));
 }
+if (!defined('GDRIVE_CLIENT_ID')) {
+    define('GDRIVE_CLIENT_ID', getenv('GDRIVE_CLIENT_ID') ?: '');
+}
+if (!defined('GDRIVE_CLIENT_SECRET')) {
+    define('GDRIVE_CLIENT_SECRET', getenv('GDRIVE_CLIENT_SECRET') ?: '');
+}
 
 if (!function_exists('isRequestHttps')) {
     function isRequestHttps(): bool

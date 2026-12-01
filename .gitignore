@@ -15,6 +15,7 @@ database/*.sqlite-*
 database/*.db
 database/.jwt_secret
 database/sessions/
+database/backups/
 
 # User uploaded book covers (keep folder structure)
 uploads/covers/*
