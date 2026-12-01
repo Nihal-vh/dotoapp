@@ -275,3 +275,17 @@ CREATE TABLE IF NOT EXISTS habit_logs (
   FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_habit_logs_user_date ON habit_logs (user_id, log_date);
+
+CREATE TABLE IF NOT EXISTS sleep_logs (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  sleep_date DATE NOT NULL,
+  bedtime TEXT NOT NULL,
+  note TEXT DEFAULT NULL,
+  logged_at DATETIME NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (user_id, sleep_date),
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_sleep_user_date ON sleep_logs (user_id, sleep_date);

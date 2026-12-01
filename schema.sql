@@ -337,4 +337,20 @@ CREATE TABLE `habit_logs` (
   CONSTRAINT `fk_habit_logs_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 20. Table structure for table `sleep_logs` (Night Bedtime Tracking)
+CREATE TABLE `sleep_logs` (
+  `id` VARCHAR(36) NOT NULL,
+  `user_id` VARCHAR(36) NOT NULL,
+  `sleep_date` DATE NOT NULL,
+  `bedtime` VARCHAR(10) NOT NULL,
+  `note` TEXT DEFAULT NULL,
+  `logged_at` DATETIME NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_sleep_user_date` (`user_id`, `sleep_date`),
+  KEY `idx_sleep_user_date` (`user_id`, `sleep_date`),
+  CONSTRAINT `fk_sleep_logs_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET FOREIGN_KEY_CHECKS = 1;

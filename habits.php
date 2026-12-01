@@ -59,6 +59,22 @@ foreach ($habits as $h) {
     elseif ($st === 'missed') $missedSelected++;
 }
 
+// 3. Night Bedtime Logs (last 14 nights) & User Target Bedtime
+$sleepStmt = $db->prepare('SELECT * FROM sleep_logs WHERE user_id = ? ORDER BY sleep_date DESC LIMIT 14');
+$sleepStmt->execute([$userId]);
+$sleepLogs = $sleepStmt->fetchAll();
+
+$userPrefs = !empty($user['preferences']) ? (json_decode((string)$user['preferences'], true) ?: []) : [];
+$sleepTarget = (string)($userPrefs['sleep_target'] ?? '22:30');
+
+$todaySleepLog = null;
+foreach ($sleepLogs as $sl) {
+    if ($sl['sleep_date'] === $selectedDate) {
+        $todaySleepLog = $sl;
+        break;
+    }
+}
+
 require_once __DIR__ . '/includes/layout-start.php';
 ?>
 
@@ -278,6 +294,79 @@ require_once __DIR__ . '/includes/layout-start.php';
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
+
+    <!-- Night Sleep / Bedtime Tracker -->
+    <div class="rounded-2xl bg-white dark:bg-[#18181b] shadow-card p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h2 class="text-sm font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="moon" class="w-4 h-4 text-zinc-500"></i>
+                    <span>Night Sleep Time</span>
+                </h2>
+                <p class="text-[11px] text-zinc-400 mt-0.5">
+                    Log what time you go to sleep each night (target: <?= e(date('g:i A', strtotime('2026-01-01 ' . $sleepTarget))) ?>).
+                </p>
+            </div>
+
+            <form action="actions.php?action=set_sleep_target" method="POST" class="flex items-center gap-1.5">
+                <?= csrfField() ?>
+                <input type="hidden" name="redirect_to" value="habits.php?date=<?= urlencode($selectedDate) ?>">
+                <span class="text-[11px] text-zinc-400">Target:</span>
+                <input type="time" name="sleep_target" value="<?= e($sleepTarget) ?>" class="rounded-lg bg-zinc-100/70 dark:bg-[#202023] px-2 py-1 text-xs font-mono text-zinc-900 dark:text-white border-0">
+                <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-100 dark:bg-[#202023] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer">Save</button>
+            </form>
+        </div>
+
+        <form action="actions.php?action=log_sleep" method="POST" class="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#202023] flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <?= csrfField() ?>
+            <input type="hidden" name="sleep_date" value="<?= e($selectedDate) ?>">
+            <input type="hidden" name="redirect_to" value="habits.php?date=<?= urlencode($selectedDate) ?>">
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-medium text-zinc-600 dark:text-zinc-300 shrink-0"><?= formatDate($selectedDate, 'M j') ?> bedtime:</span>
+                <input type="time" name="bedtime" value="<?= e($todaySleepLog['bedtime'] ?? date('H:i')) ?>" required class="rounded-lg bg-white dark:bg-[#18181b] px-2.5 py-1.5 text-xs font-mono font-semibold text-zinc-900 dark:text-white border-0">
+            </div>
+            <input type="text" name="note" value="<?= e($todaySleepLog['note'] ?? '') ?>" placeholder="Optional note (e.g. winding down early...)" class="flex-1 rounded-lg bg-white dark:bg-[#18181b] px-3 py-1.5 text-xs text-zinc-900 dark:text-white border-0 focus:outline-none">
+            <button type="submit" class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 cursor-pointer shrink-0">
+                <?= $todaySleepLog ? 'Update bedtime' : 'Log bedtime' ?>
+            </button>
+        </form>
+
+        <?php if (!empty($sleepLogs)): ?>
+            <div class="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+                <?php foreach ($sleepLogs as $sl): ?>
+                    <?php
+                        // Normalize late-night after-midnight times (00:00 - 05:59) as +24h so 12:30 AM > 10:30 PM cleanly
+                        [$bh, $bm] = array_map('intval', explode(':', $sl['bedtime']));
+                        [$th, $tm] = array_map('intval', explode(':', $sleepTarget));
+                        $bedMin = ($bh < 6 ? $bh + 24 : $bh) * 60 + $bm;
+                        $tgtMin = ($th < 6 ? $th + 24 : $th) * 60 + $tm;
+                        $diffMin = $bedMin - $tgtMin;
+                        $prettyBed = date('g:i A', strtotime('2026-01-01 ' . $sl['bedtime']));
+                    ?>
+                    <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="font-mono text-[11px] text-zinc-400 shrink-0"><?= formatDate($sl['sleep_date'], 'M j') ?></span>
+                            <span class="font-mono font-semibold text-zinc-900 dark:text-white shrink-0"><?= e($prettyBed) ?></span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono <?= $diffMin <= 0 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300' ?>">
+                                <?= $diffMin <= 0 ? 'On target' : '+' . $diffMin . 'm late' ?>
+                            </span>
+                            <?php if (!empty($sl['note'])): ?>
+                                <span class="text-zinc-500 dark:text-zinc-400 truncate"><?= e($sl['note']) ?></span>
+                            <?php endif; ?>
+                        </div>
+                        <form action="actions.php?action=delete_sleep_log" method="POST">
+                            <?= csrfField() ?>
+                            <input type="hidden" name="id" value="<?= e($sl['id']) ?>">
+                            <input type="hidden" name="redirect_to" value="habits.php?date=<?= urlencode($selectedDate) ?>">
+                            <button type="submit" class="text-zinc-400 hover:text-rose-500 p-1 cursor-pointer" title="Delete log">
+                                <i data-lucide="trash-2" class="w-3 h-3"></i>
+                            </button>
+                        </form>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </div>
 
     <!-- Recent Miss Reasons Log -->
     <?php if (!empty($missedTimeline)): ?>

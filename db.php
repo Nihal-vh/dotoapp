@@ -66,9 +66,10 @@ class Database
             $hasIdeas = (bool)$pdo->query("SHOW TABLES LIKE 'ideas'")->fetchColumn();
             $hasOAuth = (bool)$pdo->query("SHOW TABLES LIKE 'oauth_codes'")->fetchColumn();
             $hasHabits = (bool)$pdo->query("SHOW TABLES LIKE 'habit_logs'")->fetchColumn();
+            $hasSleep = (bool)$pdo->query("SHOW TABLES LIKE 'sleep_logs'")->fetchColumn();
             $hasProjectType = (bool)$pdo->query("SHOW COLUMNS FROM `projects` LIKE 'project_type'")->fetchColumn();
             $hasProjectScope = (bool)$pdo->query("SHOW COLUMNS FROM `projects` LIKE 'project_scope'")->fetchColumn();
-            if ($hasIdeas && $hasOAuth && $hasHabits && $hasProjectType && $hasProjectScope) {
+            if ($hasIdeas && $hasOAuth && $hasHabits && $hasSleep && $hasProjectType && $hasProjectScope) {
                 return;
             }
             if (!$hasProjectType) {
@@ -195,6 +196,20 @@ class Database
               CONSTRAINT `fk_habit_logs_habit` FOREIGN KEY (`habit_id`) REFERENCES `habits` (`id`) ON DELETE CASCADE,
               CONSTRAINT `fk_habit_logs_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            $pdo->exec("CREATE TABLE IF NOT EXISTS `sleep_logs` (
+              `id` VARCHAR(36) NOT NULL,
+              `user_id` VARCHAR(36) NOT NULL,
+              `sleep_date` DATE NOT NULL,
+              `bedtime` VARCHAR(10) NOT NULL,
+              `note` TEXT DEFAULT NULL,
+              `logged_at` DATETIME NOT NULL,
+              `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+              `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              PRIMARY KEY (`id`),
+              UNIQUE KEY `uniq_sleep_user_date` (`user_id`, `sleep_date`),
+              KEY `idx_sleep_user_date` (`user_id`, `sleep_date`),
+              CONSTRAINT `fk_sleep_logs_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         } catch (Throwable $e) {
             error_log('MySQL schema auto-migration warning: ' . $e->getMessage());
         }
@@ -220,8 +235,8 @@ class Database
 
         // Auto-initialize SQLite schema or apply incremental migrations safely
         $schemaPath = __DIR__ . '/schema_sqlite.sql';
-        $hasHabits = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='habit_logs'")->fetchColumn();
-        if (!$hasHabits && is_file($schemaPath)) {
+        $hasSleep = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='sleep_logs'")->fetchColumn();
+        if (!$hasSleep && is_file($schemaPath)) {
             $sql = file_get_contents($schemaPath);
             if ($sql) {
                 $pdo->exec($sql);

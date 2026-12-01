@@ -1055,6 +1055,63 @@ try {
             break;
         }
 
+        // --- NIGHT SLEEP / BEDTIME LOGGING ---
+        case 'log_sleep': {
+            $sleepDate = trim($_POST['sleep_date'] ?? '');
+            $bedtime = trim($_POST['bedtime'] ?? '');
+            $note = !empty($_POST['note']) ? trim($_POST['note']) : null;
+
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $sleepDate)) {
+                $hr = (int)date('G');
+                $sleepDate = $hr < 5 ? getYesterdayDate() : getTodayDate();
+            }
+            if (!preg_match('/^\d{2}:\d{2}$/', $bedtime)) {
+                respond(false, 'Please provide a valid bedtime (HH:MM).');
+            }
+
+            $now = date('Y-m-d H:i:s');
+            $chk = $db->prepare('SELECT id FROM sleep_logs WHERE user_id = ? AND sleep_date = ? LIMIT 1');
+            $chk->execute([$userId, $sleepDate]);
+            $existingId = $chk->fetchColumn();
+
+            if ($existingId) {
+                $db->prepare('UPDATE sleep_logs SET bedtime = ?, note = ?, logged_at = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+                   ->execute([$bedtime, $note, $now, $now, $existingId, $userId]);
+            } else {
+                $db->prepare('INSERT INTO sleep_logs (id, user_id, sleep_date, bedtime, note, logged_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+                   ->execute([Database::uuid(), $userId, $sleepDate, $bedtime, $note, $now, $now, $now]);
+            }
+
+            $pretty = date('g:i A', strtotime($sleepDate . ' ' . $bedtime));
+            respond(true, 'Goodnight! Bedtime logged at ' . $pretty);
+            break;
+        }
+
+        case 'set_sleep_target': {
+            $target = trim($_POST['sleep_target'] ?? '22:30');
+            if (!preg_match('/^\d{2}:\d{2}$/', $target)) {
+                respond(false, 'Please select a valid target bedtime.');
+            }
+            $uStmt = $db->prepare('SELECT preferences FROM users WHERE id = ? LIMIT 1');
+            $uStmt->execute([$userId]);
+            $raw = $uStmt->fetchColumn();
+            $prefs = $raw ? json_decode((string)$raw, true) : [];
+            if (!is_array($prefs)) $prefs = [];
+            $prefs['sleep_target'] = $target;
+
+            $db->prepare('UPDATE users SET preferences = ?, updated_at = ? WHERE id = ?')
+               ->execute([json_encode($prefs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), date('Y-m-d H:i:s'), $userId]);
+            respond(true, 'Target bedtime saved.');
+            break;
+        }
+
+        case 'delete_sleep_log': {
+            $id = trim($_POST['id'] ?? '');
+            $db->prepare('DELETE FROM sleep_logs WHERE id = ? AND user_id = ?')->execute([$id, $userId]);
+            respond(true, 'Sleep log removed.');
+            break;
+        }
+
         default:
             respond(false, 'Unknown action: ' . e($action));
     }

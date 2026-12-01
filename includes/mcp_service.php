@@ -443,6 +443,29 @@ function getMcpToolsCatalog(): array
                 'required' => ['habit_id', 'status'],
             ],
         ],
+        [
+            'name' => 'list_sleep_logs',
+            'description' => 'List recent night bedtime logs and the user\'s target bedtime.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'limit' => ['type' => 'integer', 'description' => 'Max nights to return (default: 14)'],
+                ],
+            ],
+        ],
+        [
+            'name' => 'log_sleep_time',
+            'description' => 'Log the bedtime (HH:MM) the user is going to sleep on a given night.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'sleep_date' => ['type' => 'string', 'description' => 'YYYY-MM-DD (defaults to tonight / logical night)'],
+                    'bedtime' => ['type' => 'string', 'description' => '24h HH:MM (e.g. 22:45 or 00:15)'],
+                    'note' => ['type' => 'string'],
+                ],
+                'required' => ['bedtime'],
+            ],
+        ],
     ];
 }
 
@@ -1208,6 +1231,41 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
 
             $stmt = $db->prepare('SELECT * FROM habit_logs WHERE habit_id = ? AND log_date = ? LIMIT 1');
             $stmt->execute([$habitId, $logDate]);
+            return ['logged' => $stmt->fetch()];
+        }
+
+        case 'list_sleep_logs': {
+            $limit = max(1, min(60, (int)($args['limit'] ?? 14)));
+            $stmt = $db->prepare("SELECT * FROM sleep_logs WHERE user_id = ? ORDER BY sleep_date DESC LIMIT {$limit}");
+            $stmt->execute([$userId]);
+            $prefs = !empty($user['preferences']) ? (json_decode((string)$user['preferences'], true) ?: []) : [];
+            return [
+                'sleep_target' => (string)($prefs['sleep_target'] ?? '22:30'),
+                'sleep_logs' => $stmt->fetchAll(),
+            ];
+        }
+
+        case 'log_sleep_time': {
+            $bedtime = trim((string)($args['bedtime'] ?? ''));
+            if (!preg_match('/^\d{2}:\d{2}$/', $bedtime)) throw new InvalidArgumentException('bedtime must be HH:MM (24h).');
+            $sleepDate = trim((string)($args['sleep_date'] ?? ''));
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $sleepDate)) {
+                $sleepDate = ((int)date('G') < 5) ? getYesterdayDate() : $today;
+            }
+            $note = !empty($args['note']) ? trim((string)$args['note']) : null;
+
+            $chk = $db->prepare('SELECT id FROM sleep_logs WHERE user_id = ? AND sleep_date = ? LIMIT 1');
+            $chk->execute([$userId, $sleepDate]);
+            $eid = $chk->fetchColumn();
+            if ($eid) {
+                $db->prepare('UPDATE sleep_logs SET bedtime = ?, note = ?, logged_at = ?, updated_at = ? WHERE id = ?')
+                   ->execute([$bedtime, $note, $now, $now, $eid]);
+            } else {
+                $db->prepare('INSERT INTO sleep_logs (id, user_id, sleep_date, bedtime, note, logged_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+                   ->execute([Database::uuid(), $userId, $sleepDate, $bedtime, $note, $now, $now, $now]);
+            }
+            $stmt = $db->prepare('SELECT * FROM sleep_logs WHERE user_id = ? AND sleep_date = ? LIMIT 1');
+            $stmt->execute([$userId, $sleepDate]);
             return ['logged' => $stmt->fetch()];
         }
 
