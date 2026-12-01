@@ -3,10 +3,11 @@
 Thumbs.db
 *.swp
 
-# Environment files
+# Environment & local hosting config
 .env
 .env.*
 !.env.example
+config.local.php
 
 # SQLite runtime database files
 database/*.sqlite

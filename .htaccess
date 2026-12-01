@@ -9,7 +9,7 @@ DirectoryIndex index.php index.html
 AddType application/manifest+json .webmanifest
 
 # Protect sensitive configuration files, SQL schemas, Dockerfiles, and SQLite databases
-<FilesMatch "^(config\.php|schema\.sql|schema_sqlite\.sql|Dockerfile|docker-compose\.yml|README\.md|DESIGN_SYSTEM\.md|\.env.*|\.git.*)$|\.sqlite$|\.db$">
+<FilesMatch "^(config\.php|config\.local\.php|schema\.sql|schema_sqlite\.sql|Dockerfile|docker-compose\.yml|README\.md|DESIGN_SYSTEM\.md|\.env.*|\.git.*)$|\.sqlite$|\.db$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

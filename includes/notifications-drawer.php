@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 // $notificationsData is passed from layout-start.php or fetched here if not set
 if (!isset($notificationsData) && !empty($user['id'])) {
-    $notificationsData = getPendingNotifications($user['id']);
+    $notificationsData = getPendingNotifications($user['id'], getUserFeatures($user));
 }
 $notifCount = $notificationsData['count'] ?? 0;
 $notifItems = $notificationsData['items'] ?? [];
@@ -22,11 +22,9 @@ $notifItems = $notificationsData['items'] ?? [];
                 <div>
                     <div class="flex items-center gap-1.5">
                         <h3 class="text-sm font-semibold text-zinc-900 dark:text-white">Reminders &amp; Alerts</h3>
-                        <?php if ($notifCount > 0): ?>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500 text-white">
-                                <?= $notifCount ?>
-                            </span>
-                        <?php endif; ?>
+                        <span id="drawer-notif-badge" class="<?= $notifCount > 0 ? '' : 'hidden ' ?>px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500 text-white">
+                            <?= $notifCount ?>
+                        </span>
                     </div>
                     <p class="text-[11px] text-zinc-400">Overdue tasks, today's schedule &amp; continuity nudges</p>
                 </div>
@@ -48,7 +46,7 @@ $notifItems = $notificationsData['items'] ?? [];
         </div>
 
         <!-- Reminders List -->
-        <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
+        <div id="notifications-list" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
             <?php if (empty($notifItems)): ?>
                 <div class="py-12 text-center space-y-3">
                     <div class="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-500 flex items-center justify-center mx-auto">
@@ -63,7 +61,7 @@ $notifItems = $notificationsData['items'] ?? [];
                 </div>
             <?php else: ?>
                 <?php foreach ($notifItems as $item): ?>
-                    <div class="p-3.5 rounded-2xl bg-zinc-50/80 dark:bg-[#202023] space-y-2.5 hover:bg-zinc-100/70 dark:hover:bg-[#27272a] transition-colors">
+                    <div data-notif-card data-notif-id="<?= e($item['id']) ?>" class="p-3.5 rounded-2xl bg-zinc-50/80 dark:bg-[#202023] space-y-2.5 hover:bg-zinc-100/70 dark:hover:bg-[#27272a] transition-all duration-200">
                         <div class="flex items-start justify-between gap-2">
                             <div class="flex items-start gap-2.5 min-w-0">
                                 <div class="mt-0.5 shrink-0">
@@ -89,7 +87,7 @@ $notifItems = $notificationsData['items'] ?? [];
                         <div class="flex items-center justify-end gap-1.5 pt-1 border-t border-zinc-200/60 dark:border-zinc-800/60">
                             <?php if ($item['type'] === 'overdue' && !empty($item['todo_id'])): ?>
                                 <!-- 1-click Reschedule to Today -->
-                                <form action="actions.php?action=reschedule_todo_today" method="POST">
+                                <form action="actions.php?action=reschedule_todo_today" method="POST" data-no-reload="true">
                                     <?= csrfField() ?>
                                     <input type="hidden" name="todo_id" value="<?= e($item['todo_id']) ?>">
                                     <input type="hidden" name="redirect_to" value="<?= e($_SERVER['REQUEST_URI'] ?? 'index.php') ?>">
@@ -100,7 +98,7 @@ $notifItems = $notificationsData['items'] ?? [];
                                 </form>
 
                                 <!-- 1-click Mark Complete -->
-                                <form action="actions.php?action=toggle_todo" method="POST">
+                                <form action="actions.php?action=toggle_todo" method="POST" data-no-reload="true">
                                     <?= csrfField() ?>
                                     <input type="hidden" name="id" value="<?= e($item['todo_id']) ?>">
                                     <input type="hidden" name="completed" value="1">
@@ -113,7 +111,7 @@ $notifItems = $notificationsData['items'] ?? [];
 
                             <?php elseif ($item['type'] === 'due_today' && !empty($item['todo_id'])): ?>
                                 <!-- 1-click Mark Complete -->
-                                <form action="actions.php?action=toggle_todo" method="POST">
+                                <form action="actions.php?action=toggle_todo" method="POST" data-no-reload="true">
                                     <?= csrfField() ?>
                                     <input type="hidden" name="id" value="<?= e($item['todo_id']) ?>">
                                     <input type="hidden" name="completed" value="1">
@@ -125,7 +123,7 @@ $notifItems = $notificationsData['items'] ?? [];
                                 </form>
 
                             <?php elseif ($item['type'] === 'reminder' && !empty($item['reminder_id'])): ?>
-                                <form action="actions.php?action=mark_reminder_read" method="POST">
+                                <form action="actions.php?action=mark_reminder_read" method="POST" data-no-reload="true">
                                     <?= csrfField() ?>
                                     <input type="hidden" name="id" value="<?= e($item['reminder_id']) ?>">
                                     <input type="hidden" name="redirect_to" value="<?= e($_SERVER['REQUEST_URI'] ?? 'index.php') ?>">
@@ -156,7 +154,7 @@ $notifItems = $notificationsData['items'] ?? [];
                     <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-zinc-400 group-open:rotate-180 transition-transform"></i>
                 </summary>
                 
-                <form action="actions.php?action=create_reminder" method="POST" class="mt-3 space-y-2.5">
+                <form action="actions.php?action=create_reminder" method="POST" data-no-reload="true" class="mt-3 space-y-2.5">
                     <?= csrfField() ?>
                     <input type="hidden" name="redirect_to" value="<?= e($_SERVER['REQUEST_URI'] ?? 'index.php') ?>">
 
@@ -191,6 +189,160 @@ $notifItems = $notificationsData['items'] ?? [];
             backdrop.classList.add('hidden');
         }
     }
+
+    function escapeNotifHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str == null ? '' : String(str);
+        return div.innerHTML;
+    }
+
+    window.updateNotificationBadges = function(count) {
+        const c = Math.max(0, parseInt(count, 10) || 0);
+        const drawerBadge = document.getElementById('drawer-notif-badge');
+        const desktopDot = document.getElementById('desktop-bell-dot');
+        const desktopCount = document.getElementById('desktop-bell-count');
+        const mobileDot = document.getElementById('mobile-bell-dot');
+
+        if (drawerBadge) {
+            drawerBadge.textContent = String(c);
+            drawerBadge.classList.toggle('hidden', c <= 0);
+        }
+        if (desktopCount) {
+            desktopCount.textContent = String(c);
+            desktopCount.classList.toggle('hidden', c <= 0);
+        }
+        if (desktopDot) {
+            desktopDot.classList.toggle('hidden', c <= 0);
+        }
+        if (mobileDot) {
+            mobileDot.classList.toggle('hidden', c <= 0);
+        }
+    };
+
+    window.renderNotificationsList = function(data) {
+        const listEl = document.getElementById('notifications-list');
+        if (!listEl || !data) return;
+
+        const items = Array.isArray(data.items) ? data.items : [];
+        const count = typeof data.count === 'number' ? data.count : items.length;
+        window.updateNotificationBadges(count);
+
+        if (items.length === 0) {
+            listEl.innerHTML = `
+                <div class="py-12 text-center space-y-3">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-500 flex items-center justify-center mx-auto">
+                        <i data-lucide="check-circle" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-semibold text-zinc-900 dark:text-white">All caught up!</h4>
+                        <p class="text-xs text-zinc-400 max-w-xs mx-auto mt-1">
+                            No overdue tasks or active reminders right now. You have clear focus!
+                        </p>
+                    </div>
+                </div>
+            `;
+            if (window.lucide) lucide.createIcons();
+            return;
+        }
+
+        const csrf = window.DOTO_CSRF_TOKEN || '';
+        const redirectVal = window.location.pathname.split('/').pop() + window.location.search || 'index.php';
+
+        listEl.innerHTML = items.map((item) => {
+            let actionsHtml = '';
+            if (item.type === 'overdue' && item.todo_id) {
+                actionsHtml = `
+                    <form action="actions.php?action=reschedule_todo_today" method="POST" data-no-reload="true">
+                        <input type="hidden" name="csrf_token" value="${escapeNotifHtml(csrf)}">
+                        <input type="hidden" name="todo_id" value="${escapeNotifHtml(item.todo_id)}">
+                        <input type="hidden" name="redirect_to" value="${escapeNotifHtml(redirectVal)}">
+                        <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/60 transition cursor-pointer flex items-center gap-1" title="Reschedule to today">
+                            <i data-lucide="calendar-forward" class="w-3 h-3"></i>
+                            <span>Move to today</span>
+                        </button>
+                    </form>
+                    <form action="actions.php?action=toggle_todo" method="POST" data-no-reload="true">
+                        <input type="hidden" name="csrf_token" value="${escapeNotifHtml(csrf)}">
+                        <input type="hidden" name="id" value="${escapeNotifHtml(item.todo_id)}">
+                        <input type="hidden" name="completed" value="1">
+                        <input type="hidden" name="redirect_to" value="${escapeNotifHtml(redirectVal)}">
+                        <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-emerald-600 text-white hover:bg-emerald-700 transition cursor-pointer flex items-center gap-1 shadow-2xs">
+                            <i data-lucide="check" class="w-3 h-3"></i>
+                            <span>Complete</span>
+                        </button>
+                    </form>
+                `;
+            } else if (item.type === 'due_today' && item.todo_id) {
+                actionsHtml = `
+                    <form action="actions.php?action=toggle_todo" method="POST" data-no-reload="true">
+                        <input type="hidden" name="csrf_token" value="${escapeNotifHtml(csrf)}">
+                        <input type="hidden" name="id" value="${escapeNotifHtml(item.todo_id)}">
+                        <input type="hidden" name="completed" value="1">
+                        <input type="hidden" name="redirect_to" value="${escapeNotifHtml(redirectVal)}">
+                        <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition cursor-pointer flex items-center gap-1 shadow-2xs">
+                            <i data-lucide="check" class="w-3 h-3"></i>
+                            <span>Complete</span>
+                        </button>
+                    </form>
+                `;
+            } else if (item.type === 'reminder' && item.reminder_id) {
+                actionsHtml = `
+                    <form action="actions.php?action=mark_reminder_read" method="POST" data-no-reload="true">
+                        <input type="hidden" name="csrf_token" value="${escapeNotifHtml(csrf)}">
+                        <input type="hidden" name="id" value="${escapeNotifHtml(item.reminder_id)}">
+                        <input type="hidden" name="redirect_to" value="${escapeNotifHtml(redirectVal)}">
+                        <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-800 transition cursor-pointer">
+                            Dismiss
+                        </button>
+                    </form>
+                `;
+            } else if (item.action_url) {
+                actionsHtml = `
+                    <a href="${escapeNotifHtml(item.action_url)}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition cursor-pointer shadow-xs">
+                        Open &rarr;
+                    </a>
+                `;
+            }
+
+            return `
+                <div data-notif-card data-notif-id="${escapeNotifHtml(item.id)}" class="p-3.5 rounded-2xl bg-zinc-50/80 dark:bg-[#202023] space-y-2.5 hover:bg-zinc-100/70 dark:hover:bg-[#27272a] transition-all duration-200">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-start gap-2.5 min-w-0">
+                            <div class="mt-0.5 shrink-0">
+                                <i data-lucide="${escapeNotifHtml(item.icon)}" class="w-4 h-4 ${escapeNotifHtml(item.icon_color)}"></i>
+                            </div>
+                            <div class="min-w-0 space-y-0.5">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="text-xs font-semibold text-zinc-900 dark:text-white truncate">${escapeNotifHtml(item.title)}</span>
+                                    <span class="px-1.5 py-0.2 rounded text-[9px] font-mono font-medium ${escapeNotifHtml(item.badge_color)}">${escapeNotifHtml(item.badge)}</span>
+                                </div>
+                                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">${escapeNotifHtml(item.subtitle)}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-end gap-1.5 pt-1 border-t border-zinc-200/60 dark:border-zinc-800/60">
+                        ${actionsHtml}
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        if (window.lucide) lucide.createIcons();
+    };
+
+    window.refreshNotificationsDrawer = async function() {
+        try {
+            const res = await fetch('actions.php?action=get_notifications', {
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json' }
+            });
+            if (!res.ok) return;
+            const json = await res.json();
+            if (json && json.success && json.data) {
+                window.renderNotificationsList(json.data);
+            }
+        } catch (e) {}
+    };
 
     // Close on backdrop click
     document.addEventListener('DOMContentLoaded', () => {

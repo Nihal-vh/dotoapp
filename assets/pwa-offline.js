@@ -172,7 +172,7 @@
             const inputs = document.querySelectorAll(`form[action*="toggle_todo"] input[name="id"][value="${CSS.escape(data.id)}"]`);
             inputs.forEach((inp) => {
                 const form = inp.closest('form');
-                if (!form) return;
+                if (!form || form.closest('#notifications-drawer')) return;
                 const row = form.closest('.group, div.py-2, div.p-3\\.5');
                 const btn = form.querySelector('button[type="submit"]');
                 const compInput = form.querySelector('input[name="completed"]');
@@ -250,9 +250,34 @@
                 applyPatchToDOM(p);
             }
         } catch (e) {}
+        if (action === 'notif_remove' && data.notifId) {
+            const card = document.querySelector(`#notifications-drawer [data-notif-card][data-notif-id="${CSS.escape(data.notifId)}"]`);
+            if (card) {
+                card.remove();
+                const remaining = document.querySelectorAll('#notifications-list [data-notif-card]').length;
+                if (window.updateNotificationBadges) window.updateNotificationBadges(remaining);
+                if (remaining === 0 && window.renderNotificationsList) {
+                    window.renderNotificationsList({ count: 0, items: [] });
+                }
+            }
+        }
     }
 
-    async function queueOfflineAction(actionUrl, formObj) {
+    function removeNotificationCardSmooth(card) {
+        if (!card) return;
+        card.style.opacity = '0';
+        card.style.transform = 'scale(0.97)';
+        setTimeout(() => {
+            card.remove();
+            const remaining = document.querySelectorAll('#notifications-list [data-notif-card]').length;
+            if (window.updateNotificationBadges) window.updateNotificationBadges(remaining);
+            if (remaining === 0 && window.renderNotificationsList) {
+                window.renderNotificationsList({ count: 0, items: [] });
+            }
+        }, 160);
+    }
+
+    async function queueOfflineAction(actionUrl, formObj, sourceForm = null) {
         const actionName = parseActionName(actionUrl);
         await dbAdd('outbox', {
             url: actionUrl,
@@ -265,11 +290,25 @@
         await dbAdd('patches', patch);
         applyPatchToDOM(patch);
 
-        // Close any open modals/drawers for snappy feedback
-        ['quick-todo-modal', 'log-session-modal', 'book-info-modal', 'new-reading-modal', 'edit-reading-modal'].forEach((id) => {
-            const m = document.getElementById(id);
-            if (m && !m.classList.contains('hidden')) m.classList.add('hidden');
-        });
+        // If triggered inside the Reminders drawer, update the drawer in-place cleanly
+        if (sourceForm && sourceForm.closest('#notifications-drawer')) {
+            const card = sourceForm.closest('[data-notif-card]');
+            if (card) {
+                const notifId = card.getAttribute('data-notif-id');
+                if (notifId) {
+                    await dbAdd('patches', { action: 'notif_remove', data: { notifId }, createdAt: Date.now() });
+                }
+                removeNotificationCardSmooth(card);
+            } else if (actionName === 'create_reminder') {
+                sourceForm.reset();
+            }
+        } else {
+            // Close any open modals/drawers for snappy feedback
+            ['quick-todo-modal', 'log-session-modal', 'book-info-modal', 'new-reading-modal', 'edit-reading-modal'].forEach((id) => {
+                const m = document.getElementById(id);
+                if (m && !m.classList.contains('hidden')) m.classList.add('hidden');
+            });
+        }
 
         await updateStatusUI();
         if (window.showToast) {
@@ -301,6 +340,7 @@
 
             e.preventDefault();
 
+            const isNoReload = form.hasAttribute('data-no-reload') || Boolean(form.closest('#notifications-drawer'));
             const formData = new FormData(form);
             const params = new URLSearchParams();
             const plainObj = {};
@@ -310,9 +350,12 @@
             }
 
             if (!navigator.onLine) {
-                await queueOfflineAction(actionAttr, plainObj);
+                await queueOfflineAction(actionAttr, plainObj, form);
                 return;
             }
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
 
             try {
                 const controller = new AbortController();
@@ -332,13 +375,37 @@
 
                 const contentType = res.headers.get('content-type') || '';
                 if (!contentType.includes('application/json')) {
-                    // Fallback reload if server redirected or returned HTML
-                    window.location.reload();
+                    if (!isNoReload) {
+                        window.location.reload();
+                    }
                     return;
                 }
 
                 const json = await res.json();
                 if (json.success) {
+                    if (isNoReload) {
+                        if (json.message && window.showToast) {
+                            window.showToast(json.message, 'success');
+                        }
+                        if (form.closest('#notifications-drawer')) {
+                            const card = form.closest('[data-notif-card]');
+                            if (card) removeNotificationCardSmooth(card);
+                            if (actionName === 'toggle_todo') {
+                                applyPatchToDOM({ action: 'toggle_todo', data: plainObj });
+                            }
+                            if (actionName === 'create_reminder') {
+                                const titleInput = form.querySelector('input[name="title"]');
+                                if (titleInput) titleInput.value = '';
+                                const details = form.closest('details');
+                                if (details) details.open = false;
+                            }
+                            if (window.refreshNotificationsDrawer) {
+                                window.refreshNotificationsDrawer();
+                            }
+                        }
+                        return;
+                    }
+
                     if (json.message) {
                         sessionStorage.setItem('doto_pending_toast', JSON.stringify({
                             type: 'success',
@@ -354,7 +421,9 @@
                 }
             } catch (err) {
                 // Network failure (offline / Lie-Fi) -> save to offline outbox!
-                await queueOfflineAction(actionAttr, plainObj);
+                await queueOfflineAction(actionAttr, plainObj, form);
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
             }
         });
     }

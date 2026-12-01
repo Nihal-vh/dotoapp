@@ -167,17 +167,13 @@ $navItems = array_values(array_filter($allNavItems, function ($item) use ($userF
                 <button type="button" onclick="openNotificationsDrawer()" class="w-full flex items-center gap-2 px-1.5 py-1.5 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100/80 dark:hover:bg-zinc-800/60 transition-colors cursor-pointer relative" title="Reminders & Alerts">
                     <div class="w-5 h-5 flex items-center justify-center shrink-0 relative">
                         <i data-lucide="bell" class="w-3.5 h-3.5"></i>
-                        <?php if ($notifCount > 0): ?>
-                            <span class="absolute 0.5 top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
-                        <?php endif; ?>
+                        <span id="desktop-bell-dot" class="<?= $notifCount > 0 ? '' : 'hidden ' ?>absolute 0.5 top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
                     </div>
                     <div class="flex-1 flex items-center justify-between opacity-0 group-hover/rail:opacity-100 transition-opacity duration-150 whitespace-nowrap">
                         <span class="text-[11px]">Reminders</span>
-                        <?php if ($notifCount > 0): ?>
-                            <span class="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-rose-500 text-white">
-                                <?= $notifCount ?>
-                            </span>
-                        <?php endif; ?>
+                        <span id="desktop-bell-count" class="<?= $notifCount > 0 ? '' : 'hidden ' ?>text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-rose-500 text-white">
+                            <?= $notifCount ?>
+                        </span>
                     </div>
                 </button>
 
@@ -234,9 +230,7 @@ $navItems = array_values(array_filter($allNavItems, function ($item) use ($userF
                 <div class="flex items-center gap-1.5 shrink-0">
                     <button type="button" onclick="openNotificationsDrawer()" class="w-8 h-8 rounded-full text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center cursor-pointer relative active:scale-95 transition" title="Reminders & Alerts">
                         <i data-lucide="bell" class="w-4 h-4"></i>
-                        <?php if ($notifCount > 0): ?>
-                            <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
-                        <?php endif; ?>
+                        <span id="mobile-bell-dot" class="<?= $notifCount > 0 ? '' : 'hidden ' ?>absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
                     </button>
                     <button type="button" onclick="openQuickTodoModal()" class="w-8 h-8 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 flex items-center justify-center shadow-xs cursor-pointer active:scale-90 transition" title="Quick add task">
                         <i data-lucide="plus" class="w-4 h-4"></i>
