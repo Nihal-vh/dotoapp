@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 $userFeatures = $userFeatures ?? getUserFeatures($user ?? null);
-$isMoreActive = in_array($activeNav ?? '', ['goals', 'ideas', 'learning', 'plan', 'analytics', 'backups', 'profile'], true);
+$isMoreActive = in_array($activeNav ?? '', ['habits', 'goals', 'ideas', 'learning', 'plan', 'analytics', 'backups', 'profile'], true);
 ?>
         </main>
     </div>
@@ -61,6 +61,14 @@ $isMoreActive = in_array($activeNav ?? '', ['goals', 'ideas', 'learning', 'plan'
 
         <!-- Navigation Shortcuts Grid -->
         <div class="grid grid-cols-2 gap-2.5">
+            <?php if (!empty($userFeatures['habits'])): ?>
+                <a href="habits.php" class="flex items-center gap-2.5 p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#202023] active:scale-[0.98] transition">
+                    <div class="w-8 h-8 rounded-xl bg-white dark:bg-[#18181b] shadow-2xs flex items-center justify-center text-zinc-700 dark:text-zinc-200">
+                        <i data-lucide="repeat" class="w-4 h-4"></i>
+                    </div>
+                    <div class="text-xs font-semibold text-zinc-900 dark:text-white">Daily Habits</div>
+                </a>
+            <?php endif; ?>
             <?php if (!empty($userFeatures['goals'])): ?>
                 <a href="goals.php" class="flex items-center gap-2.5 p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#202023] active:scale-[0.98] transition">
                     <div class="w-8 h-8 rounded-xl bg-white dark:bg-[#18181b] shadow-2xs flex items-center justify-center text-zinc-700 dark:text-zinc-200">

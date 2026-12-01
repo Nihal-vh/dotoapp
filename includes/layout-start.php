@@ -70,6 +70,14 @@ $allNavItems = [
         'badge' => null
     ],
     [
+        'id' => 'habits',
+        'feature' => 'habits',
+        'label' => 'Daily Habits',
+        'icon' => 'repeat',
+        'url' => 'habits.php',
+        'badge' => null
+    ],
+    [
         'id' => 'goals',
         'feature' => 'goals',
         'label' => 'Goals',

@@ -153,6 +153,13 @@ require_once __DIR__ . '/includes/layout-start.php';
                                 'desc' => 'Track project milestones, hardware parts, continuity notes, and work logs.',
                             ],
                             [
+                                'key' => 'habits',
+                                'field' => 'feat_habits',
+                                'icon' => 'repeat',
+                                'title' => 'Daily Habits',
+                                'desc' => 'Track daily non-negotiables like 5 AM wakeups and log reasons when missed.',
+                            ],
+                            [
                                 'key' => 'goals',
                                 'field' => 'feat_goals',
                                 'icon' => 'target',

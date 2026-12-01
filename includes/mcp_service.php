@@ -406,6 +406,43 @@ function getMcpToolsCatalog(): array
                 'required' => ['id'],
             ],
         ],
+        [
+            'name' => 'list_habits',
+            'description' => 'List daily recurring habits (e.g. wake up at 5 AM), their check-in status for a date, streaks, and recent missed logs with reasons.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'date' => ['type' => 'string', 'description' => 'YYYY-MM-DD (defaults to today)'],
+                ],
+            ],
+        ],
+        [
+            'name' => 'create_habit',
+            'description' => 'Create a new daily recurring habit / non-negotiable routine.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'title' => ['type' => 'string', 'description' => 'e.g. Wake up at 5:00 AM'],
+                    'target_time' => ['type' => 'string', 'description' => 'Optional target time or cue like 05:00 AM'],
+                    'category' => ['type' => 'string', 'enum' => ['morning', 'health', 'focus', 'learning', 'routine']],
+                ],
+                'required' => ['title'],
+            ],
+        ],
+        [
+            'name' => 'log_habit',
+            'description' => 'Log a daily habit as done or missed for a given date. Include miss_reason whenever status is missed.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'habit_id' => ['type' => 'string', 'description' => 'Habit ID'],
+                    'date' => ['type' => 'string', 'description' => 'YYYY-MM-DD (defaults to today)'],
+                    'status' => ['type' => 'string', 'enum' => ['done', 'missed']],
+                    'miss_reason' => ['type' => 'string', 'description' => 'Required when status is missed: why it was missed'],
+                ],
+                'required' => ['habit_id', 'status'],
+            ],
+        ],
     ];
 }
 
@@ -449,12 +486,16 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
             $learning = $db->prepare('SELECT id, title, category, status FROM learning_items WHERE user_id = ? AND status = "in_progress" ORDER BY updated_at DESC LIMIT 5');
             $learning->execute([$userId]);
 
+            $habits = $db->prepare('SELECT h.id, h.title, h.target_time, h.category, l.status as today_status, l.miss_reason as today_miss_reason FROM habits h LEFT JOIN habit_logs l ON l.habit_id = h.id AND l.log_date = ? WHERE h.user_id = ? AND h.is_active = 1 ORDER BY h.created_at ASC');
+            $habits->execute([$today, $userId]);
+
             return [
                 'user' => ['name' => $user['name'], 'email' => $user['email']],
                 'dates' => ['today' => $today, 'tomorrow' => $tomorrow],
                 'today_tasks' => $todayTodos->fetchAll(),
                 'overdue_tasks' => $overdueTodos->fetchAll(),
                 'tomorrow_tasks' => $tomorrowTodos->fetchAll(),
+                'today_habits' => $habits->fetchAll(),
                 'active_projects' => $projects->fetchAll(),
                 'active_goals' => $goals->fetchAll(),
                 'recent_ideas' => $ideas->fetchAll(),
@@ -1093,6 +1134,81 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
 
             $stmt->execute([$id, $userId]);
             return ['updated' => $stmt->fetch()];
+        }
+
+        case 'list_habits': {
+            $targetDate = !empty($args['date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$args['date']) ? (string)$args['date'] : $today;
+            $hStmt = $db->prepare('SELECT * FROM habits WHERE user_id = ? AND is_active = 1 ORDER BY created_at ASC');
+            $hStmt->execute([$userId]);
+            $habits = $hStmt->fetchAll();
+
+            $lStmt = $db->prepare('SELECT * FROM habit_logs WHERE user_id = ? ORDER BY log_date DESC LIMIT 200');
+            $lStmt->execute([$userId]);
+            $allLogs = $lStmt->fetchAll();
+
+            $byHabit = [];
+            $recentMisses = [];
+            foreach ($allLogs as $l) {
+                $byHabit[$l['habit_id']][$l['log_date']] = $l;
+                if ($l['status'] === 'missed' && count($recentMisses) < 20) {
+                    $recentMisses[] = $l;
+                }
+            }
+
+            foreach ($habits as &$hb) {
+                $hid = $hb['id'];
+                $day = $byHabit[$hid][$targetDate] ?? null;
+                $hb['date'] = $targetDate;
+                $hb['status_on_date'] = $day['status'] ?? null;
+                $hb['miss_reason_on_date'] = $day['miss_reason'] ?? null;
+            }
+            unset($hb);
+
+            return ['date' => $targetDate, 'habits' => $habits, 'recent_misses' => $recentMisses];
+        }
+
+        case 'create_habit': {
+            $title = trim((string)($args['title'] ?? ''));
+            if ($title === '') throw new InvalidArgumentException('title is required.');
+            $targetTime = !empty($args['target_time']) ? trim((string)$args['target_time']) : null;
+            $cat = in_array($args['category'] ?? '', ['morning', 'health', 'focus', 'learning', 'routine'], true) ? (string)$args['category'] : 'routine';
+
+            $hid = Database::uuid();
+            $db->prepare('INSERT INTO habits (id, user_id, title, target_time, category, is_active) VALUES (?, ?, ?, ?, ?, 1)')
+               ->execute([$hid, $userId, $title, $targetTime, $cat]);
+
+            $stmt = $db->prepare('SELECT * FROM habits WHERE id = ?');
+            $stmt->execute([$hid]);
+            return ['created' => $stmt->fetch()];
+        }
+
+        case 'log_habit': {
+            $habitId = trim((string)($args['habit_id'] ?? ''));
+            $logDate = !empty($args['date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$args['date']) ? (string)$args['date'] : $today;
+            $status = ($args['status'] ?? 'done') === 'missed' ? 'missed' : 'done';
+            $missReason = trim((string)($args['miss_reason'] ?? ''));
+
+            $chk = $db->prepare('SELECT id FROM habits WHERE id = ? AND user_id = ? LIMIT 1');
+            $chk->execute([$habitId, $userId]);
+            if (!$chk->fetch()) throw new InvalidArgumentException('Habit not found.');
+            if ($status === 'missed' && $missReason === '') throw new InvalidArgumentException('miss_reason is required when status is missed.');
+
+            $storedReason = $status === 'missed' ? $missReason : null;
+            $existing = $db->prepare('SELECT id FROM habit_logs WHERE habit_id = ? AND log_date = ? LIMIT 1');
+            $existing->execute([$habitId, $logDate]);
+            $eid = $existing->fetchColumn();
+
+            if ($eid) {
+                $db->prepare('UPDATE habit_logs SET status = ?, miss_reason = ?, updated_at = ? WHERE id = ?')
+                   ->execute([$status, $storedReason, $now, $eid]);
+            } else {
+                $db->prepare('INSERT INTO habit_logs (id, habit_id, user_id, log_date, status, miss_reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+                   ->execute([Database::uuid(), $habitId, $userId, $logDate, $status, $storedReason, $now, $now]);
+            }
+
+            $stmt = $db->prepare('SELECT * FROM habit_logs WHERE habit_id = ? AND log_date = ? LIMIT 1');
+            $stmt->execute([$habitId, $logDate]);
+            return ['logged' => $stmt->fetch()];
         }
 
         default:

@@ -15,6 +15,7 @@ const CORE_SHELL_URLS = [
 const PREWARM_ROUTES = [
     './index.php',
     './todos.php',
+    './habits.php',
     './plan-tomorrow.php',
     './projects.php',
     './goals.php',

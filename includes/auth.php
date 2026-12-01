@@ -349,6 +349,7 @@ function getUserFeatures(?array $user): array
 {
     $defaults = [
         'projects' => true,
+        'habits' => true,
         'goals' => true,
         'ideas' => true,
         'plan' => true,

@@ -123,6 +123,21 @@ if (!empty($userFeatures['ideas'])) {
     $topIdeas = $stmt->fetchAll();
 }
 
+// 9. Daily Habits & Today Check-ins
+$todayHabits = [];
+$todayHabitLogs = [];
+if (!empty($userFeatures['habits'])) {
+    $stmt = $db->prepare('SELECT id, title, target_time, category FROM habits WHERE user_id = ? AND is_active = 1 ORDER BY created_at ASC');
+    $stmt->execute([$userId]);
+    $todayHabits = $stmt->fetchAll();
+
+    $lStmt = $db->prepare('SELECT habit_id, status, miss_reason FROM habit_logs WHERE user_id = ? AND log_date = ?');
+    $lStmt->execute([$userId, $today]);
+    foreach ($lStmt->fetchAll() as $hl) {
+        $todayHabitLogs[$hl['habit_id']] = $hl;
+    }
+}
+
 require_once __DIR__ . '/includes/layout-start.php';
 ?>
 
@@ -247,7 +262,7 @@ require_once __DIR__ . '/includes/layout-start.php';
         </div>
     <?php endif; ?>
 
-    <?php $showRightPanel = !empty($userFeatures['plan']) || !empty($userFeatures['learning']) || !empty($userFeatures['readings']) || !empty($userFeatures['goals']) || !empty($userFeatures['ideas']); ?>
+    <?php $showRightPanel = !empty($userFeatures['plan']) || !empty($userFeatures['habits']) || !empty($userFeatures['learning']) || !empty($userFeatures['readings']) || !empty($userFeatures['goals']) || !empty($userFeatures['ideas']); ?>
     <!-- Two-Column Grid: Today's Tasks & Focus Continuity -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 w-full">
         <!-- Left: Today's Tasks (Borderless Card) -->
@@ -527,9 +542,111 @@ require_once __DIR__ . '/includes/layout-start.php';
                 <?php endif; ?>
             </div>
             <?php endif; ?>
+            <?php if (!empty($userFeatures['habits'])): ?>
+            <!-- Daily Habits Check-In Section -->
+            <div class="<?= (!empty($userFeatures['plan']) || !empty($userFeatures['learning']) || !empty($userFeatures['readings']) || !empty($userFeatures['goals']) || !empty($userFeatures['ideas'])) ? 'pt-4 border-t border-zinc-100 dark:border-zinc-800/60' : '' ?> space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-semibold text-zinc-900 dark:text-white flex items-center gap-1.5">
+                        <i data-lucide="repeat" class="w-3.5 h-3.5 text-zinc-500"></i>
+                        <span>Daily Habits</span>
+                    </h3>
+                    <a href="habits.php" class="text-xs font-medium text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200">
+                        Track &rarr;
+                    </a>
+                </div>
+                <?php if (empty($todayHabits)): ?>
+                    <p class="text-xs text-zinc-400">No daily habits yet. <a href="habits.php" class="underline">Add 5 AM wakeup</a></p>
+                <?php else: ?>
+                    <div class="space-y-1.5">
+                        <?php foreach (array_slice($todayHabits, 0, 5) as $hb): ?>
+                            <?php
+                                $hl = $todayHabitLogs[$hb['id']] ?? null;
+                                $hst = $hl['status'] ?? '';
+                                $hReason = $hl['miss_reason'] ?? '';
+                            ?>
+                            <div class="p-2.5 rounded-xl bg-zinc-50 dark:bg-[#202023] space-y-1">
+                                <div class="flex items-center justify-between gap-2 text-xs">
+                                    <div class="min-w-0 flex items-center gap-1.5">
+                                        <?php if ($hst === 'done'): ?>
+                                            <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                                        <?php elseif ($hst === 'missed'): ?>
+                                            <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                                        <?php else: ?>
+                                            <span class="w-2 h-2 rounded-full bg-zinc-300 dark:bg-zinc-600 shrink-0"></span>
+                                        <?php endif; ?>
+                                        <span class="font-medium text-zinc-800 dark:text-zinc-200 truncate <?= $hst === 'done' ? 'line-through text-zinc-400' : '' ?>"><?= e($hb['title']) ?></span>
+                                        <?php if (!empty($hb['target_time'])): ?>
+                                            <span class="text-[10px] font-mono text-zinc-400 shrink-0"><?= e($hb['target_time']) ?></span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        <?php if ($hst !== 'done'): ?>
+                                            <form action="actions.php?action=log_habit" method="POST">
+                                                <?= csrfField() ?>
+                                                <input type="hidden" name="habit_id" value="<?= e($hb['id']) ?>">
+                                                <input type="hidden" name="log_date" value="<?= e($today) ?>">
+                                                <input type="hidden" name="status" value="done">
+                                                <input type="hidden" name="redirect_to" value="index.php">
+                                                <button type="submit" class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 cursor-pointer">Done</button>
+                                            </form>
+                                        <?php endif; ?>
+                                        <button type="button" onclick="openDashMissModal('<?= e($hb['id']) ?>', '<?= e($hb['title']) ?>', '<?= e($hReason) ?>')" class="px-2 py-0.5 rounded-md text-[10px] font-medium <?= $hst === 'missed' ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300' : 'bg-white dark:bg-[#18181b] text-zinc-500 hover:text-rose-500' ?> cursor-pointer">
+                                            <?= $hst === 'missed' ? 'Reason' : 'Missed' ?>
+                                        </button>
+                                    </div>
+                                </div>
+                                <?php if ($hst === 'missed' && $hReason !== ''): ?>
+                                    <div class="text-[10px] text-rose-600 dark:text-rose-400 pl-3.5 truncate">
+                                        Reason: <?= e($hReason) ?>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
         </div>
         <?php endif; ?>
     </div>
 </div>
+
+<?php if (!empty($userFeatures['habits'])): ?>
+<!-- Dashboard Missed Habit Reason Modal -->
+<div id="dash-miss-habit-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-zinc-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if (event.target === this) document.getElementById('dash-miss-habit-modal').classList.add('hidden')">
+    <div class="relative w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#18181b] shadow-2xl p-5 sm:p-6 pb-8 sm:pb-6 safe-bottom space-y-4 mobile-sheet">
+        <div class="w-10 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700 mx-auto sm:hidden"></div>
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800/60">
+            <div>
+                <h3 class="text-sm font-semibold text-zinc-900 dark:text-white">Why was this missed today?</h3>
+                <p id="dash-miss-label" class="text-[11px] text-zinc-400 mt-0.5"></p>
+            </div>
+            <button type="button" onclick="document.getElementById('dash-miss-habit-modal').classList.add('hidden')" class="w-6 h-6 rounded-lg text-zinc-400 hover:text-zinc-600 flex items-center justify-center cursor-pointer">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+        <form action="actions.php?action=log_habit" method="POST" class="space-y-3">
+            <?= csrfField() ?>
+            <input type="hidden" name="habit_id" id="dash-miss-id">
+            <input type="hidden" name="log_date" value="<?= e($today) ?>">
+            <input type="hidden" name="status" value="missed">
+            <input type="hidden" name="redirect_to" value="index.php">
+            <textarea name="miss_reason" id="dash-miss-reason" rows="3" required placeholder="Add reason (e.g. slept late, alarm didn't ring...)" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none"></textarea>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('dash-miss-habit-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-xl text-xs text-zinc-500 cursor-pointer">Cancel</button>
+                <button type="submit" class="px-4 py-1.5 rounded-xl text-xs font-medium bg-rose-600 text-white hover:bg-rose-700 cursor-pointer">Save reason</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+function openDashMissModal(id, title, reason) {
+    document.getElementById('dash-miss-id').value = id;
+    document.getElementById('dash-miss-label').textContent = title;
+    document.getElementById('dash-miss-reason').value = reason || '';
+    document.getElementById('dash-miss-habit-modal').classList.remove('hidden');
+}
+</script>
+<?php endif; ?>
 
 <?php require_once __DIR__ . '/includes/layout-end.php'; ?>

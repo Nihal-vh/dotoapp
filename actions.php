@@ -670,6 +670,7 @@ try {
 
             $features = [
                 'projects' => !empty($_POST['feat_projects']),
+                'habits' => !empty($_POST['feat_habits']),
                 'goals' => !empty($_POST['feat_goals']),
                 'ideas' => !empty($_POST['feat_ideas']),
                 'plan' => !empty($_POST['feat_plan']),
@@ -966,6 +967,91 @@ try {
                 $redirectTo = 'todos.php';
                 respond(true, 'Added to Today\'s Tasks!');
             }
+            break;
+        }
+
+        // --- DAILY HABITS & MISS REASONS ---
+        case 'create_habit': {
+            $title = trim($_POST['title'] ?? '');
+            if ($title === '') {
+                respond(false, 'Habit name is required.');
+            }
+            $targetTime = !empty($_POST['target_time']) ? trim($_POST['target_time']) : null;
+            $category = in_array($_POST['category'] ?? '', ['morning', 'health', 'focus', 'learning', 'routine'], true) ? $_POST['category'] : 'routine';
+
+            $hid = Database::uuid();
+            $db->prepare('INSERT INTO habits (id, user_id, title, target_time, category, is_active) VALUES (?, ?, ?, ?, ?, 1)')
+               ->execute([$hid, $userId, $title, $targetTime, $category]);
+            respond(true, 'Daily habit added.', ['id' => $hid]);
+            break;
+        }
+
+        case 'update_habit': {
+            $id = $_POST['id'] ?? '';
+            $title = trim($_POST['title'] ?? '');
+            if ($title === '') {
+                respond(false, 'Habit name cannot be empty.');
+            }
+            $targetTime = !empty($_POST['target_time']) ? trim($_POST['target_time']) : null;
+            $category = in_array($_POST['category'] ?? '', ['morning', 'health', 'focus', 'learning', 'routine'], true) ? $_POST['category'] : 'routine';
+            $isActive = array_key_exists('is_active', $_POST) ? (!empty($_POST['is_active']) ? 1 : 0) : 1;
+
+            $db->prepare('UPDATE habits SET title = ?, target_time = ?, category = ?, is_active = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$title, $targetTime, $category, $isActive, date('Y-m-d H:i:s'), $id, $userId]);
+            respond(true, 'Habit updated.');
+            break;
+        }
+
+        case 'delete_habit': {
+            $id = $_POST['id'] ?? '';
+            $db->prepare('DELETE FROM habits WHERE id = ? AND user_id = ?')->execute([$id, $userId]);
+            respond(true, 'Habit removed.');
+            break;
+        }
+
+        case 'log_habit': {
+            $habitId = trim($_POST['habit_id'] ?? '');
+            $logDate = trim($_POST['log_date'] ?? getTodayDate());
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $logDate)) {
+                $logDate = getTodayDate();
+            }
+            $status = ($_POST['status'] ?? 'done') === 'missed' ? 'missed' : 'done';
+            $missReason = trim($_POST['miss_reason'] ?? '');
+
+            $chk = $db->prepare('SELECT id FROM habits WHERE id = ? AND user_id = ? LIMIT 1');
+            $chk->execute([$habitId, $userId]);
+            if (!$chk->fetch()) {
+                respond(false, 'Invalid habit.');
+            }
+
+            if ($status === 'missed' && $missReason === '') {
+                respond(false, 'Please add a short reason for missing this habit.');
+            }
+            $storedReason = $status === 'missed' ? $missReason : null;
+            $now = date('Y-m-d H:i:s');
+
+            $existing = $db->prepare('SELECT id FROM habit_logs WHERE habit_id = ? AND log_date = ? LIMIT 1');
+            $existing->execute([$habitId, $logDate]);
+            $existingId = $existing->fetchColumn();
+
+            if ($existingId) {
+                $db->prepare('UPDATE habit_logs SET status = ?, miss_reason = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+                   ->execute([$status, $storedReason, $now, $existingId, $userId]);
+            } else {
+                $db->prepare('INSERT INTO habit_logs (id, habit_id, user_id, log_date, status, miss_reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+                   ->execute([Database::uuid(), $habitId, $userId, $logDate, $status, $storedReason, $now, $now]);
+            }
+
+            respond(true, $status === 'done' ? 'Checked in for the day!' : 'Logged as missed with reason.');
+            break;
+        }
+
+        case 'clear_habit_log': {
+            $habitId = trim($_POST['habit_id'] ?? '');
+            $logDate = trim($_POST['log_date'] ?? getTodayDate());
+            $db->prepare('DELETE FROM habit_logs WHERE habit_id = ? AND log_date = ? AND user_id = ?')
+               ->execute([$habitId, $logDate, $userId]);
+            respond(true, 'Check-in cleared.');
             break;
         }
 

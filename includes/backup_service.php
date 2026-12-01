@@ -178,6 +178,8 @@ function exportUserWorkspace(PDO $db, string $userId): array
     $readingItems = $fetchAll('SELECT * FROM reading_items WHERE user_id = ? ORDER BY created_at ASC', [$userId]);
     $todos = $fetchAll('SELECT * FROM todos WHERE user_id = ? ORDER BY created_at ASC', [$userId]);
     $reminders = $fetchAll('SELECT * FROM reminders WHERE user_id = ? ORDER BY created_at ASC', [$userId]);
+    $habits = $fetchAll('SELECT * FROM habits WHERE user_id = ? ORDER BY created_at ASC', [$userId]);
+    $habitLogs = $fetchAll('SELECT * FROM habit_logs WHERE user_id = ? ORDER BY log_date ASC, created_at ASC', [$userId]);
 
     $data = [
         'profile' => [
@@ -194,6 +196,8 @@ function exportUserWorkspace(PDO $db, string $userId): array
         'goals' => $goals,
         'goal_items' => $goalItems,
         'ideas' => $ideas,
+        'habits' => $habits,
+        'habit_logs' => $habitLogs,
         'learning_items' => $learningItems,
         'learning_topics' => $learningTopics,
         'learning_resources' => $learningResources,
@@ -211,6 +215,7 @@ function exportUserWorkspace(PDO $db, string $userId): array
             'parts' => count($parts),
             'goals' => count($goals),
             'ideas' => count($ideas),
+            'habits' => count($habits),
             'todos' => count($todos),
             'readings' => count($readingItems),
             'learning' => count($learningItems),
@@ -232,6 +237,8 @@ function restoreUserWorkspace(PDO $db, string $userId, array $payload): array
     $db->beginTransaction();
     try {
         // Clean user's existing workspace records in strict child -> parent order
+        $db->prepare('DELETE FROM habit_logs WHERE user_id = ?')->execute([$userId]);
+        $db->prepare('DELETE FROM habits WHERE user_id = ?')->execute([$userId]);
         $db->prepare('DELETE FROM reminders WHERE user_id = ?')->execute([$userId]);
         $db->prepare('DELETE FROM todos WHERE user_id = ?')->execute([$userId]);
         $db->prepare('DELETE FROM reading_items WHERE user_id = ?')->execute([$userId]);
@@ -444,6 +451,29 @@ function restoreUserWorkspace(PDO $db, string $userId, array $payload): array
                 (string)$row['id'], $userId, $tid, (string)($row['type'] ?? 'task'),
                 (string)$row['title'], (string)($row['remind_at'] ?? $now), (int)($row['is_read'] ?? 0),
                 $row['action_url'] ?? null, $row['created_at'] ?? $now,
+            ]);
+        }
+
+        // 11. Habits & Habit Logs
+        $habitIds = [];
+        $insHabit = $db->prepare('INSERT INTO habits (id, user_id, title, target_time, category, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach ($d['habits'] ?? [] as $row) {
+            if (empty($row['id']) || empty($row['title'])) continue;
+            $habitIds[(string)$row['id']] = true;
+            $insHabit->execute([
+                (string)$row['id'], $userId, (string)$row['title'], $row['target_time'] ?? null,
+                (string)($row['category'] ?? 'routine'), (int)($row['is_active'] ?? 1),
+                $row['created_at'] ?? $now, $row['updated_at'] ?? $now,
+            ]);
+        }
+
+        $insHabitLog = $db->prepare('INSERT INTO habit_logs (id, habit_id, user_id, log_date, status, miss_reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach ($d['habit_logs'] ?? [] as $row) {
+            if (empty($row['id']) || empty($habitIds[(string)($row['habit_id'] ?? '')]) || empty($row['log_date'])) continue;
+            $insHabitLog->execute([
+                (string)$row['id'], (string)$row['habit_id'], $userId, (string)$row['log_date'],
+                (string)($row['status'] ?? 'done'), $row['miss_reason'] ?? null,
+                $row['created_at'] ?? $now, $row['updated_at'] ?? $now,
             ]);
         }
 
