@@ -39,6 +39,7 @@ CREATE TABLE `projects` (
   `status` VARCHAR(50) NOT NULL DEFAULT 'in_progress',
   `priority` VARCHAR(50) NOT NULL DEFAULT 'medium',
   `category` VARCHAR(100) DEFAULT NULL,
+  `project_type` VARCHAR(50) NOT NULL DEFAULT 'software',
   `resume_next_action` TEXT DEFAULT NULL,
   `continuity_notes` TEXT DEFAULT NULL,
   `last_worked_on` DATETIME DEFAULT NULL,
@@ -199,6 +200,75 @@ CREATE TABLE `reminders` (
   KEY `idx_reminders_user` (`user_id`, `remind_at`, `is_read`),
   CONSTRAINT `fk_reminders_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_reminders_todo` FOREIGN KEY (`todo_id`) REFERENCES `todos` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 12. Table structure for table `project_parts` (Hardware / Physical Builds)
+CREATE TABLE `project_parts` (
+  `id` VARCHAR(36) NOT NULL,
+  `project_id` VARCHAR(36) NOT NULL,
+  `name` VARCHAR(191) NOT NULL,
+  `quantity` INT NOT NULL DEFAULT 1,
+  `status` VARCHAR(30) NOT NULL DEFAULT 'needed',
+  `price` VARCHAR(50) DEFAULT NULL,
+  `url` VARCHAR(500) DEFAULT NULL,
+  `notes` TEXT DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_parts_project` (`project_id`),
+  CONSTRAINT `fk_parts_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 13. Table structure for table `goals` (Short-shot & Long-shot Goals)
+CREATE TABLE `goals` (
+  `id` VARCHAR(36) NOT NULL,
+  `user_id` VARCHAR(36) NOT NULL,
+  `project_id` VARCHAR(36) DEFAULT NULL,
+  `title` VARCHAR(191) NOT NULL,
+  `description` TEXT DEFAULT NULL,
+  `horizon` VARCHAR(20) NOT NULL DEFAULT 'short',
+  `category` VARCHAR(50) NOT NULL DEFAULT 'general',
+  `status` VARCHAR(30) NOT NULL DEFAULT 'active',
+  `start_value` DOUBLE DEFAULT NULL,
+  `current_value` DOUBLE DEFAULT NULL,
+  `target_value` DOUBLE DEFAULT NULL,
+  `unit` VARCHAR(30) DEFAULT NULL,
+  `target_date` DATE DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_goals_user` (`user_id`, `horizon`, `status`),
+  CONSTRAINT `fk_goals_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_goals_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 14. Table structure for table `goal_items` (Goal Steps & Parts)
+CREATE TABLE `goal_items` (
+  `id` VARCHAR(36) NOT NULL,
+  `goal_id` VARCHAR(36) NOT NULL,
+  `title` VARCHAR(255) NOT NULL,
+  `item_type` VARCHAR(30) NOT NULL DEFAULT 'step',
+  `quantity` INT NOT NULL DEFAULT 1,
+  `completed` TINYINT(1) NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_goal_items_goal` (`goal_id`),
+  CONSTRAINT `fk_goal_items_goal` FOREIGN KEY (`goal_id`) REFERENCES `goals` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 15. Table structure for table `ideas` (Ideas Scratchpad)
+CREATE TABLE `ideas` (
+  `id` VARCHAR(36) NOT NULL,
+  `user_id` VARCHAR(36) NOT NULL,
+  `title` VARCHAR(191) NOT NULL,
+  `content` TEXT DEFAULT NULL,
+  `category` VARCHAR(50) NOT NULL DEFAULT 'general',
+  `stage` VARCHAR(30) NOT NULL DEFAULT 'spark',
+  `is_pinned` TINYINT(1) NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_ideas_user` (`user_id`, `is_pinned`, `updated_at`),
+  CONSTRAINT `fk_ideas_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

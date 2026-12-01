@@ -135,7 +135,21 @@ require_once __DIR__ . '/includes/layout-start.php';
                                 'field' => 'feat_projects',
                                 'icon' => 'folder-kanban',
                                 'title' => 'Projects & Work Sessions',
-                                'desc' => 'Track project milestones, continuity notes, and work logs.',
+                                'desc' => 'Track project milestones, hardware parts, continuity notes, and work logs.',
+                            ],
+                            [
+                                'key' => 'goals',
+                                'field' => 'feat_goals',
+                                'icon' => 'target',
+                                'title' => 'Goals & Targets',
+                                'desc' => 'Short-shot targets, long-shot horizons, weight/health metrics, and steps.',
+                            ],
+                            [
+                                'key' => 'ideas',
+                                'field' => 'feat_ideas',
+                                'icon' => 'lightbulb',
+                                'title' => 'Ideas Scratchpad',
+                                'desc' => 'Jot down raw ideas anytime and promote them into tasks, goals, or projects.',
                             ],
                             [
                                 'key' => 'plan',

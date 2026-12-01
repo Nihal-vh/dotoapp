@@ -53,6 +53,19 @@ $sStmt = $db->prepare('SELECT * FROM project_sessions WHERE project_id = ? ORDER
 $sStmt->execute([$projectId]);
 $sessions = $sStmt->fetchAll();
 
+// Fetch hardware parts (BOM)
+$partsStmt = $db->prepare('SELECT * FROM project_parts WHERE project_id = ? ORDER BY CASE status WHEN "needed" THEN 0 WHEN "ordered" THEN 1 ELSE 2 END, created_at ASC');
+$partsStmt->execute([$projectId]);
+$parts = $partsStmt->fetchAll();
+
+$partsStats = ['needed' => 0, 'ordered' => 0, 'collected' => 0];
+foreach ($parts as $pt) {
+    if (isset($partsStats[$pt['status']])) {
+        $partsStats[$pt['status']]++;
+    }
+}
+$isHardwareProject = (($project['project_type'] ?? 'software') === 'hardware') || !empty($parts);
+
 $completionRate = ($totalTasksCount > 0) ? (int)round(($completedTasksCount / $totalTasksCount) * 100) : 0;
 
 require_once __DIR__ . '/includes/layout-start.php';
@@ -80,10 +93,15 @@ require_once __DIR__ . '/includes/layout-start.php';
     <div class="rounded-2xl bg-white dark:bg-[#18181b] shadow-card p-5 sm:p-6 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div class="space-y-1.5">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
                     <span class="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full <?= $project['status'] === 'in_progress' ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500' ?>">
                         <?= str_replace('_', ' ', e($project['status'])) ?>
                     </span>
+                    <?php if (($project['project_type'] ?? 'software') === 'hardware'): ?>
+                        <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 flex items-center gap-1">
+                            <i data-lucide="cpu" class="w-3 h-3"></i> Hardware
+                        </span>
+                    <?php endif; ?>
                     <?php if (!empty($project['category'])): ?>
                         <span class="text-xs text-zinc-300 dark:text-zinc-600">&middot;</span>
                         <span class="text-xs text-zinc-400"><?= e($project['category']) ?></span>
@@ -130,6 +148,112 @@ require_once __DIR__ . '/includes/layout-start.php';
             <?php endif; ?>
         </div>
     </div>
+
+    <!-- Hardware Parts & Collecting List -->
+    <div id="hardware-parts-section" class="<?= $isHardwareProject ? '' : 'hidden ' ?>space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="cpu" class="w-4 h-4 text-amber-500"></i>
+                <span>Collecting Parts &amp; Components</span>
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                    <?= $partsStats['collected'] ?>/<?= count($parts) ?> collected
+                </span>
+            </h2>
+            <div class="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
+                <span><?= $partsStats['needed'] ?> needed</span>
+                <span>&middot;</span>
+                <span><?= $partsStats['ordered'] ?> ordered</span>
+            </div>
+        </div>
+
+        <div class="rounded-2xl bg-white dark:bg-[#18181b] shadow-card p-5 space-y-3">
+            <?php if (empty($parts)): ?>
+                <div class="text-xs text-zinc-400 py-2">
+                    No hardware components listed yet. Add sensors, microcontrollers, cables, or tools below to track what you still need to collect.
+                </div>
+            <?php else: ?>
+                <div class="divide-y divide-zinc-100/70 dark:divide-zinc-800/50">
+                    <?php foreach ($parts as $pt): ?>
+                        <?php
+                            $stBadge = match ($pt['status']) {
+                                'collected' => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
+                                'ordered' => 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+                                default => 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
+                            };
+                        ?>
+                        <div class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 group">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-[#202023] text-zinc-600 dark:text-zinc-300 shrink-0">
+                                    &times;<?= (int)$pt['quantity'] ?>
+                                </span>
+                                <span class="text-xs font-medium truncate <?= $pt['status'] === 'collected' ? 'line-through text-zinc-400' : 'text-zinc-900 dark:text-white' ?>">
+                                    <?= e($pt['name']) ?>
+                                </span>
+                                <?php if (!empty($pt['price'])): ?>
+                                    <span class="text-[11px] font-mono text-zinc-400 shrink-0"><?= e($pt['price']) ?></span>
+                                <?php endif; ?>
+                                <?php if (!empty($pt['url'])): ?>
+                                    <a href="<?= e($pt['url']) ?>" target="_blank" rel="noopener" class="text-zinc-400 hover:text-zinc-900 dark:hover:text-white shrink-0" title="Part link">
+                                        <i data-lucide="external-link" class="w-3 h-3"></i>
+                                    </a>
+                                <?php endif; ?>
+                            </div>
+
+                            <div class="flex items-center gap-2 self-end sm:self-auto shrink-0">
+                                <form action="actions.php?action=update_part_status" method="POST" class="inline-flex items-center">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="id" value="<?= e($pt['id']) ?>">
+                                    <input type="hidden" name="redirect_to" value="project-detail.php?id=<?= urlencode($projectId) ?>">
+                                    <select name="status" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium border-0 focus:outline-none cursor-pointer <?= $stBadge ?>">
+                                        <option value="needed" <?= $pt['status'] === 'needed' ? 'selected' : '' ?>>Needed</option>
+                                        <option value="ordered" <?= $pt['status'] === 'ordered' ? 'selected' : '' ?>>Ordered</option>
+                                        <option value="collected" <?= $pt['status'] === 'collected' ? 'selected' : '' ?>>Collected</option>
+                                    </select>
+                                </form>
+
+                                <form action="actions.php?action=delete_project_part" method="POST">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="id" value="<?= e($pt['id']) ?>">
+                                    <input type="hidden" name="redirect_to" value="project-detail.php?id=<?= urlencode($projectId) ?>">
+                                    <button type="submit" class="w-6 h-6 rounded-md text-zinc-400 hover:text-rose-500 flex items-center justify-center cursor-pointer transition" title="Remove part">
+                                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+
+            <!-- Inline Add Hardware Part Form -->
+            <form action="actions.php?action=create_project_part" method="POST" class="pt-3 border-t border-zinc-100 dark:border-zinc-800/60 grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <?= csrfField() ?>
+                <input type="hidden" name="project_id" value="<?= e($projectId) ?>">
+                <input type="hidden" name="redirect_to" value="project-detail.php?id=<?= urlencode($projectId) ?>">
+
+                <input type="text" name="name" required placeholder="+ Part name (e.g. ESP32-S3, LiPo 3.7V, Ultrasonic sensor)" class="sm:col-span-5 px-3 py-1.5 rounded-xl bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white border-0 focus:outline-none">
+                <input type="number" name="quantity" value="1" min="1" placeholder="Qty" class="sm:col-span-1 px-2.5 py-1.5 rounded-xl bg-zinc-100/70 dark:bg-[#202023] text-xs font-mono text-center text-zinc-900 dark:text-white border-0 focus:outline-none">
+                <input type="text" name="price" placeholder="Cost (opt)" class="sm:col-span-2 px-2.5 py-1.5 rounded-xl bg-zinc-100/70 dark:bg-[#202023] text-xs font-mono text-zinc-900 dark:text-white border-0 focus:outline-none">
+                <select name="status" class="sm:col-span-2 px-2.5 py-1.5 rounded-xl bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-800 dark:text-zinc-200 border-0 focus:outline-none">
+                    <option value="needed">Needed</option>
+                    <option value="ordered">Ordered</option>
+                    <option value="collected">Collected</option>
+                </select>
+                <button type="submit" class="sm:col-span-2 px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 cursor-pointer">
+                    Add part
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <?php if (!$isHardwareProject): ?>
+        <div class="flex justify-end">
+            <button type="button" onclick="document.getElementById('hardware-parts-section').classList.remove('hidden'); this.parentElement.classList.add('hidden');" class="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 transition cursor-pointer">
+                <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+                <span>+ Track hardware parts for this project</span>
+            </button>
+        </div>
+    <?php endif; ?>
 
     <!-- Milestones and Tasks Section -->
     <div class="space-y-4">
@@ -300,7 +424,16 @@ require_once __DIR__ . '/includes/layout-start.php';
                 <input type="text" name="name" value="<?= e($project['name']) ?>" required class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-800 dark:text-zinc-100 rounded-xl px-3 py-2 border-0 focus:outline-none">
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Type</label>
+                    <select name="project_type" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-800 dark:text-zinc-100 rounded-xl px-3 py-2 border-0 focus:outline-none">
+                        <option value="software" <?= ($project['project_type'] ?? 'software') === 'software' ? 'selected' : '' ?>>Software</option>
+                        <option value="hardware" <?= ($project['project_type'] ?? 'software') === 'hardware' ? 'selected' : '' ?>>Hardware Build</option>
+                        <option value="research" <?= ($project['project_type'] ?? 'software') === 'research' ? 'selected' : '' ?>>Research</option>
+                        <option value="other" <?= ($project['project_type'] ?? 'software') === 'other' ? 'selected' : '' ?>>Other</option>
+                    </select>
+                </div>
                 <div>
                     <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Status</label>
                     <select name="status" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-800 dark:text-zinc-100 rounded-xl px-3 py-2 border-0 focus:outline-none">
@@ -319,6 +452,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                     </select>
                 </div>
             </div>
+            <input type="hidden" name="category" value="<?= e($project['category'] ?? '') ?>">
 
             <div>
                 <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Next action pointer</label>

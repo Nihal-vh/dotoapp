@@ -168,11 +168,12 @@ try {
             $description = !empty($_POST['description']) ? trim($_POST['description']) : null;
             $priority = in_array($_POST['priority'] ?? '', ['low', 'medium', 'high'], true) ? $_POST['priority'] : 'medium';
             $category = !empty($_POST['category']) ? trim($_POST['category']) : null;
+            $projectType = in_array($_POST['project_type'] ?? '', ['software', 'hardware', 'research', 'other'], true) ? $_POST['project_type'] : 'software';
             $resumeNextAction = !empty($_POST['resume_next_action']) ? trim($_POST['resume_next_action']) : null;
 
             $newId = Database::uuid();
-            $stmt = $db->prepare('INSERT INTO projects (id, user_id, name, description, priority, category, status, resume_next_action) VALUES (?, ?, ?, ?, ?, ?, "in_progress", ?)');
-            $stmt->execute([$newId, $userId, $name, $description, $priority, $category, $resumeNextAction]);
+            $stmt = $db->prepare('INSERT INTO projects (id, user_id, name, description, priority, category, project_type, status, resume_next_action) VALUES (?, ?, ?, ?, ?, ?, ?, "in_progress", ?)');
+            $stmt->execute([$newId, $userId, $name, $description, $priority, $category, $projectType, $resumeNextAction]);
 
             $redirectTo = "project-detail.php?id=" . urlencode($newId);
             respond(true, 'Project created successfully.', ['id' => $newId]);
@@ -189,11 +190,12 @@ try {
             $status = in_array($_POST['status'] ?? '', ['not_started', 'in_progress', 'completed', 'on_hold', 'archived'], true) ? $_POST['status'] : 'in_progress';
             $priority = in_array($_POST['priority'] ?? '', ['low', 'medium', 'high'], true) ? $_POST['priority'] : 'medium';
             $category = !empty($_POST['category']) ? trim($_POST['category']) : null;
+            $projectType = in_array($_POST['project_type'] ?? '', ['software', 'hardware', 'research', 'other'], true) ? $_POST['project_type'] : 'software';
             $resumeNextAction = !empty($_POST['resume_next_action']) ? trim($_POST['resume_next_action']) : null;
             $continuityNotes = !empty($_POST['continuity_notes']) ? trim($_POST['continuity_notes']) : null;
 
-            $stmt = $db->prepare('UPDATE projects SET name = ?, description = ?, status = ?, priority = ?, category = ?, resume_next_action = ?, continuity_notes = ? WHERE id = ? AND user_id = ?');
-            $stmt->execute([$name, $description, $status, $priority, $category, $resumeNextAction, $continuityNotes, $id, $userId]);
+            $stmt = $db->prepare('UPDATE projects SET name = ?, description = ?, status = ?, priority = ?, category = ?, project_type = ?, resume_next_action = ?, continuity_notes = ? WHERE id = ? AND user_id = ?');
+            $stmt->execute([$name, $description, $status, $priority, $category, $projectType, $resumeNextAction, $continuityNotes, $id, $userId]);
 
             respond(true, 'Project updated.');
             break;
@@ -614,6 +616,8 @@ try {
 
             $features = [
                 'projects' => !empty($_POST['feat_projects']),
+                'goals' => !empty($_POST['feat_goals']),
+                'ideas' => !empty($_POST['feat_ideas']),
                 'plan' => !empty($_POST['feat_plan']),
                 'learning' => !empty($_POST['feat_learning']),
                 'readings' => !empty($_POST['feat_readings']),
@@ -627,6 +631,241 @@ try {
             $stmt->execute([$json, date('Y-m-d H:i:s'), $userId]);
 
             respond(true, 'Workspace modules updated.');
+            break;
+        }
+
+        // --- HARDWARE PROJECT PARTS (BOM COLLECTOR) ---
+        case 'create_project_part': {
+            $projectId = $_POST['project_id'] ?? '';
+            $name = trim($_POST['name'] ?? '');
+            if (empty($projectId) || $name === '') {
+                respond(false, 'Part name is required.');
+            }
+            $chk = $db->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ?');
+            $chk->execute([$projectId, $userId]);
+            if (!$chk->fetch()) {
+                respond(false, 'Invalid project.');
+            }
+            $qty = max(1, (int)($_POST['quantity'] ?? 1));
+            $status = in_array($_POST['status'] ?? '', ['needed', 'ordered', 'collected'], true) ? $_POST['status'] : 'needed';
+            $price = !empty($_POST['price']) ? trim($_POST['price']) : null;
+            $url = !empty($_POST['url']) ? trim($_POST['url']) : null;
+            $notes = !empty($_POST['notes']) ? trim($_POST['notes']) : null;
+
+            $partId = Database::uuid();
+            $stmt = $db->prepare('INSERT INTO project_parts (id, project_id, name, quantity, status, price, url, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+            $stmt->execute([$partId, $projectId, $name, $qty, $status, $price, $url, $notes]);
+
+            respond(true, 'Part added to build list.');
+            break;
+        }
+
+        case 'update_part_status': {
+            $id = $_POST['id'] ?? '';
+            $status = in_array($_POST['status'] ?? '', ['needed', 'ordered', 'collected'], true) ? $_POST['status'] : 'needed';
+            $stmt = $db->prepare('UPDATE project_parts SET status = ? WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ?)');
+            $stmt->execute([$status, $id, $userId]);
+            respond(true, 'Part status updated.');
+            break;
+        }
+
+        case 'delete_project_part': {
+            $id = $_POST['id'] ?? '';
+            $stmt = $db->prepare('DELETE FROM project_parts WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ?)');
+            $stmt->execute([$id, $userId]);
+            respond(true, 'Part removed.');
+            break;
+        }
+
+        // --- GOALS (SHORT-SHOT & LONG-SHOT + METRICS & STEPS) ---
+        case 'create_goal': {
+            $title = trim($_POST['title'] ?? '');
+            if ($title === '') {
+                respond(false, 'Goal title is required.');
+            }
+            $horizon = ($_POST['horizon'] ?? 'short') === 'long' ? 'long' : 'short';
+            $category = in_array($_POST['category'] ?? '', ['health', 'hardware', 'career', 'finance', 'learning', 'personal', 'general'], true) ? $_POST['category'] : 'general';
+            $description = !empty($_POST['description']) ? trim($_POST['description']) : null;
+            $projectId = !empty($_POST['project_id']) ? $_POST['project_id'] : null;
+            $startVal = isset($_POST['start_value']) && $_POST['start_value'] !== '' ? (float)$_POST['start_value'] : null;
+            $currentVal = isset($_POST['current_value']) && $_POST['current_value'] !== '' ? (float)$_POST['current_value'] : $startVal;
+            $targetVal = isset($_POST['target_value']) && $_POST['target_value'] !== '' ? (float)$_POST['target_value'] : null;
+            $unit = !empty($_POST['unit']) ? trim($_POST['unit']) : null;
+            $targetDate = !empty($_POST['target_date']) ? $_POST['target_date'] : null;
+
+            $gId = Database::uuid();
+            $stmt = $db->prepare('INSERT INTO goals (id, user_id, project_id, title, description, horizon, category, status, start_value, current_value, target_value, unit, target_date) VALUES (?, ?, ?, ?, ?, ?, ?, "active", ?, ?, ?, ?, ?)');
+            $stmt->execute([$gId, $userId, $projectId, $title, $description, $horizon, $category, $startVal, $currentVal, $targetVal, $unit, $targetDate]);
+
+            respond(true, 'Goal created.', ['id' => $gId]);
+            break;
+        }
+
+        case 'update_goal_progress': {
+            $id = $_POST['id'] ?? '';
+            $stmt = $db->prepare('SELECT * FROM goals WHERE id = ? AND user_id = ?');
+            $stmt->execute([$id, $userId]);
+            $goal = $stmt->fetch();
+            if (!$goal) {
+                respond(false, 'Goal not found.');
+            }
+
+            $currentVal = isset($_POST['current_value']) && $_POST['current_value'] !== '' ? (float)$_POST['current_value'] : $goal['current_value'];
+            $status = $goal['status'];
+            if ($goal['target_value'] !== null && $currentVal !== null) {
+                $start = $goal['start_value'] !== null ? (float)$goal['start_value'] : 0.0;
+                $target = (float)$goal['target_value'];
+                if ($target >= $start && $currentVal >= $target) {
+                    $status = 'achieved';
+                } elseif ($target < $start && $currentVal <= $target) {
+                    $status = 'achieved';
+                }
+            }
+
+            $uStmt = $db->prepare('UPDATE goals SET current_value = ?, status = ?, updated_at = ? WHERE id = ? AND user_id = ?');
+            $uStmt->execute([$currentVal, $status, date('Y-m-d H:i:s'), $id, $userId]);
+            respond(true, $status === 'achieved' ? 'Goal target reached!' : 'Goal progress updated.');
+            break;
+        }
+
+        case 'toggle_goal_status': {
+            $id = $_POST['id'] ?? '';
+            $status = in_array($_POST['status'] ?? '', ['active', 'achieved', 'paused'], true) ? $_POST['status'] : 'achieved';
+            $stmt = $db->prepare('UPDATE goals SET status = ?, updated_at = ? WHERE id = ? AND user_id = ?');
+            $stmt->execute([$status, date('Y-m-d H:i:s'), $id, $userId]);
+            respond(true, 'Goal status updated.');
+            break;
+        }
+
+        case 'delete_goal': {
+            $id = $_POST['id'] ?? '';
+            $stmt = $db->prepare('DELETE FROM goals WHERE id = ? AND user_id = ?');
+            $stmt->execute([$id, $userId]);
+            respond(true, 'Goal removed.');
+            break;
+        }
+
+        case 'create_goal_item': {
+            $goalId = $_POST['goal_id'] ?? '';
+            $title = trim($_POST['title'] ?? '');
+            if (empty($goalId) || $title === '') {
+                respond(false, 'Step/part name is required.');
+            }
+            $chk = $db->prepare('SELECT id FROM goals WHERE id = ? AND user_id = ?');
+            $chk->execute([$goalId, $userId]);
+            if (!$chk->fetch()) {
+                respond(false, 'Invalid goal.');
+            }
+            $itemType = ($_POST['item_type'] ?? 'step') === 'part' ? 'part' : 'step';
+            $qty = max(1, (int)($_POST['quantity'] ?? 1));
+
+            $giId = Database::uuid();
+            $stmt = $db->prepare('INSERT INTO goal_items (id, goal_id, title, item_type, quantity, completed) VALUES (?, ?, ?, ?, ?, 0)');
+            $stmt->execute([$giId, $goalId, $title, $itemType, $qty]);
+            respond(true, $itemType === 'part' ? 'Part added to goal.' : 'Step added to goal.');
+            break;
+        }
+
+        case 'toggle_goal_item': {
+            $id = $_POST['id'] ?? '';
+            $completed = !empty($_POST['completed']) ? 1 : 0;
+            $stmt = $db->prepare('UPDATE goal_items SET completed = ? WHERE id = ? AND goal_id IN (SELECT id FROM goals WHERE user_id = ?)');
+            $stmt->execute([$completed, $id, $userId]);
+            respond(true, 'Item updated.');
+            break;
+        }
+
+        case 'delete_goal_item': {
+            $id = $_POST['id'] ?? '';
+            $stmt = $db->prepare('DELETE FROM goal_items WHERE id = ? AND goal_id IN (SELECT id FROM goals WHERE user_id = ?)');
+            $stmt->execute([$id, $userId]);
+            respond(true, 'Item removed.');
+            break;
+        }
+
+        // --- IDEAS SCRATCHPAD ---
+        case 'create_idea': {
+            $title = trim($_POST['title'] ?? '');
+            if ($title === '') {
+                respond(false, 'Idea title is required.');
+            }
+            $content = !empty($_POST['content']) ? trim($_POST['content']) : null;
+            $category = in_array($_POST['category'] ?? '', ['app', 'hardware', 'content', 'business', 'life', 'general'], true) ? $_POST['category'] : 'general';
+            $stage = in_array($_POST['stage'] ?? '', ['spark', 'exploring', 'ready'], true) ? $_POST['stage'] : 'spark';
+            $isPinned = !empty($_POST['is_pinned']) ? 1 : 0;
+
+            $ideaId = Database::uuid();
+            $stmt = $db->prepare('INSERT INTO ideas (id, user_id, title, content, category, stage, is_pinned) VALUES (?, ?, ?, ?, ?, ?, ?)');
+            $stmt->execute([$ideaId, $userId, $title, $content, $category, $stage, $isPinned]);
+            respond(true, 'Idea captured!', ['id' => $ideaId]);
+            break;
+        }
+
+        case 'update_idea': {
+            $id = $_POST['id'] ?? '';
+            $title = trim($_POST['title'] ?? '');
+            if ($title === '') {
+                respond(false, 'Idea title cannot be empty.');
+            }
+            $content = !empty($_POST['content']) ? trim($_POST['content']) : null;
+            $category = in_array($_POST['category'] ?? '', ['app', 'hardware', 'content', 'business', 'life', 'general'], true) ? $_POST['category'] : 'general';
+            $stage = in_array($_POST['stage'] ?? '', ['spark', 'exploring', 'ready'], true) ? $_POST['stage'] : 'spark';
+
+            $stmt = $db->prepare('UPDATE ideas SET title = ?, content = ?, category = ?, stage = ?, updated_at = ? WHERE id = ? AND user_id = ?');
+            $stmt->execute([$title, $content, $category, $stage, date('Y-m-d H:i:s'), $id, $userId]);
+            respond(true, 'Idea updated.');
+            break;
+        }
+
+        case 'toggle_pin_idea': {
+            $id = $_POST['id'] ?? '';
+            $pinned = !empty($_POST['is_pinned']) ? 1 : 0;
+            $stmt = $db->prepare('UPDATE ideas SET is_pinned = ?, updated_at = ? WHERE id = ? AND user_id = ?');
+            $stmt->execute([$pinned, date('Y-m-d H:i:s'), $id, $userId]);
+            respond(true, $pinned ? 'Idea pinned.' : 'Idea unpinned.');
+            break;
+        }
+
+        case 'delete_idea': {
+            $id = $_POST['id'] ?? '';
+            $stmt = $db->prepare('DELETE FROM ideas WHERE id = ? AND user_id = ?');
+            $stmt->execute([$id, $userId]);
+            respond(true, 'Idea deleted.');
+            break;
+        }
+
+        case 'promote_idea': {
+            $id = $_POST['id'] ?? '';
+            $target = $_POST['target'] ?? 'todo';
+            $stmt = $db->prepare('SELECT * FROM ideas WHERE id = ? AND user_id = ?');
+            $stmt->execute([$id, $userId]);
+            $idea = $stmt->fetch();
+            if (!$idea) {
+                respond(false, 'Idea not found.');
+            }
+
+            if ($target === 'project') {
+                $newId = Database::uuid();
+                $pType = $idea['category'] === 'hardware' ? 'hardware' : 'software';
+                $pStmt = $db->prepare('INSERT INTO projects (id, user_id, name, description, priority, category, project_type, status) VALUES (?, ?, ?, ?, "medium", ?, ?, "in_progress")');
+                $pStmt->execute([$newId, $userId, $idea['title'], $idea['content'], ucfirst($idea['category']), $pType]);
+                $redirectTo = 'project-detail.php?id=' . urlencode($newId);
+                respond(true, 'Promoted to Project!');
+            } elseif ($target === 'goal') {
+                $newId = Database::uuid();
+                $catMap = ['hardware' => 'hardware', 'life' => 'personal', 'business' => 'career'];
+                $gCat = $catMap[$idea['category']] ?? 'general';
+                $gStmt = $db->prepare('INSERT INTO goals (id, user_id, title, description, horizon, category, status) VALUES (?, ?, ?, ?, "short", ?, "active")');
+                $gStmt->execute([$newId, $userId, $idea['title'], $idea['content'], $gCat]);
+                $redirectTo = 'goals.php';
+                respond(true, 'Promoted to Short-Shot Goal!');
+            } else {
+                $newId = Database::uuid();
+                $tStmt = $db->prepare('INSERT INTO todos (id, user_id, title, notes, target_date, priority, completed) VALUES (?, ?, ?, ?, ?, "medium", 0)');
+                $tStmt->execute([$newId, $userId, $idea['title'], $idea['content'], getTodayDate()]);
+                $redirectTo = 'todos.php';
+                respond(true, 'Added to Today\'s Tasks!');
+            }
             break;
         }
 

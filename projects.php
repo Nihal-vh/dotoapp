@@ -18,6 +18,8 @@ $sql = '
     SELECT p.*,
            (SELECT COUNT(*) FROM milestones m JOIN tasks t ON t.milestone_id = m.id WHERE m.project_id = p.id) as total_tasks,
            (SELECT COUNT(*) FROM milestones m JOIN tasks t ON t.milestone_id = m.id WHERE m.project_id = p.id AND t.completed = 1) as completed_tasks,
+           (SELECT COUNT(*) FROM project_parts pp WHERE pp.project_id = p.id) as total_parts,
+           (SELECT COUNT(*) FROM project_parts pp WHERE pp.project_id = p.id AND pp.status = "collected") as collected_parts,
            (SELECT s.summary FROM project_sessions s WHERE s.project_id = p.id ORDER BY s.created_at DESC LIMIT 1) as latest_session_summary,
            (SELECT s.created_at FROM project_sessions s WHERE s.project_id = p.id ORDER BY s.created_at DESC LIMIT 1) as latest_session_date
     FROM projects p
@@ -102,9 +104,16 @@ require_once __DIR__ . '/includes/layout-start.php';
                     <div class="space-y-3">
                         <!-- Top meta -->
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full <?= $project['status'] === 'in_progress' ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400' : ($project['status'] === 'completed' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500') ?>">
-                                <?= str_replace('_', ' ', e($project['status'])) ?>
-                            </span>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full <?= $project['status'] === 'in_progress' ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400' : ($project['status'] === 'completed' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500') ?>">
+                                    <?= str_replace('_', ' ', e($project['status'])) ?>
+                                </span>
+                                <?php if (($project['project_type'] ?? 'software') === 'hardware'): ?>
+                                    <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 flex items-center gap-1">
+                                        <i data-lucide="cpu" class="w-2.5 h-2.5"></i> Hardware
+                                    </span>
+                                <?php endif; ?>
+                            </div>
 
                             <?php if ($project['priority'] === 'high'): ?>
                                 <span class="text-[10px] font-mono text-rose-600 font-semibold flex items-center gap-1">
@@ -143,7 +152,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                         <!-- Tasks Progress (Monospace) -->
                         <div class="space-y-1 pt-1">
                             <div class="flex justify-between text-[11px] font-mono text-zinc-400">
-                                <span><?= $comp ?> / <?= $tot ?> tasks</span>
+                                <span><?= $comp ?> / <?= $tot ?> tasks<?php if ((int)($project['total_parts'] ?? 0) > 0): ?> &middot; <?= (int)$project['collected_parts'] ?>/<?= (int)$project['total_parts'] ?> parts<?php endif; ?></span>
                                 <span class="font-semibold text-zinc-700 dark:text-zinc-300"><?= $pct ?>%</span>
                             </div>
                             <div class="w-full bg-zinc-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
@@ -196,7 +205,16 @@ require_once __DIR__ . '/includes/layout-start.php';
                 <input type="text" name="name" required placeholder="e.g. Website API Redesign" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-zinc-100 rounded-xl px-3 py-2 border-0 focus:outline-none focus:bg-zinc-100 dark:focus:bg-[#202023] transition-colors">
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Project type</label>
+                    <select name="project_type" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-800 dark:text-zinc-100 rounded-xl px-3 py-2 border-0 focus:outline-none">
+                        <option value="software">Software / App</option>
+                        <option value="hardware">Hardware Build</option>
+                        <option value="research">Research</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
                 <div>
                     <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Priority</label>
                     <select name="priority" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-800 dark:text-zinc-100 rounded-xl px-3 py-2 border-0 focus:outline-none">
@@ -207,7 +225,7 @@ require_once __DIR__ . '/includes/layout-start.php';
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Category</label>
-                    <input type="text" name="category" placeholder="e.g. Backend, Ops" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-800 dark:text-zinc-100 rounded-xl px-3 py-2 border-0 focus:outline-none">
+                    <input type="text" name="category" placeholder="e.g. Robotics, IoT" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-800 dark:text-zinc-100 rounded-xl px-3 py-2 border-0 focus:outline-none">
                 </div>
             </div>
 

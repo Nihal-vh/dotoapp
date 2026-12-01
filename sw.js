@@ -16,6 +16,8 @@ const PREWARM_ROUTES = [
     './todos.php',
     './plan-tomorrow.php',
     './projects.php',
+    './goals.php',
+    './ideas.php',
     './readings.php',
     './learning.php',
     './analytics.php',

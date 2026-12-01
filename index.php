@@ -95,6 +95,34 @@ $stmt = $db->prepare('
 $stmt->execute([$userId, $tomorrow]);
 $tomorrowTodos = $stmt->fetchAll();
 
+// 7. Active Goals (top 3 for Focus continuity)
+$activeGoals = [];
+if (!empty($userFeatures['goals'])) {
+    $stmt = $db->prepare('
+        SELECT id, title, horizon, category, start_value, current_value, target_value, unit
+        FROM goals
+        WHERE user_id = ? AND status = "active"
+        ORDER BY CASE WHEN horizon = "short" THEN 0 ELSE 1 END, updated_at DESC
+        LIMIT 3
+    ');
+    $stmt->execute([$userId]);
+    $activeGoals = $stmt->fetchAll();
+}
+
+// 8. Pinned / Recent Ideas (top 2)
+$topIdeas = [];
+if (!empty($userFeatures['ideas'])) {
+    $stmt = $db->prepare('
+        SELECT id, title, category, stage, is_pinned
+        FROM ideas
+        WHERE user_id = ?
+        ORDER BY is_pinned DESC, updated_at DESC
+        LIMIT 2
+    ');
+    $stmt->execute([$userId]);
+    $topIdeas = $stmt->fetchAll();
+}
+
 require_once __DIR__ . '/includes/layout-start.php';
 ?>
 
@@ -211,7 +239,7 @@ require_once __DIR__ . '/includes/layout-start.php';
         </div>
     <?php endif; ?>
 
-    <?php $showRightPanel = !empty($userFeatures['plan']) || !empty($userFeatures['learning']) || !empty($userFeatures['readings']); ?>
+    <?php $showRightPanel = !empty($userFeatures['plan']) || !empty($userFeatures['learning']) || !empty($userFeatures['readings']) || !empty($userFeatures['goals']) || !empty($userFeatures['ideas']); ?>
     <!-- Two-Column Grid: Today's Tasks & Focus Continuity -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 w-full">
         <!-- Left: Today's Tasks (Borderless Card) -->
@@ -413,6 +441,81 @@ require_once __DIR__ . '/includes/layout-start.php';
                     </div>
                 <?php else: ?>
                     <p class="text-xs text-zinc-400">No active book. <a href="readings.php" class="underline">Add one</a></p>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
+
+            <?php if (!empty($userFeatures['goals'])): ?>
+            <!-- Active Goals Section -->
+            <div class="<?= (!empty($userFeatures['plan']) || !empty($userFeatures['learning']) || !empty($userFeatures['readings'])) ? 'pt-4 border-t border-zinc-100 dark:border-zinc-800/60' : '' ?> space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-semibold text-zinc-900 dark:text-white flex items-center gap-1.5">
+                        <i data-lucide="target" class="w-3.5 h-3.5 text-zinc-500"></i>
+                        <span>Goals</span>
+                    </h3>
+                    <a href="goals.php" class="text-xs font-medium text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200">
+                        Manage &rarr;
+                    </a>
+                </div>
+                <?php if (empty($activeGoals)): ?>
+                    <p class="text-xs text-zinc-400">No active goals yet. <a href="goals.php" class="underline">Set one</a></p>
+                <?php else: ?>
+                    <div class="space-y-1.5">
+                        <?php foreach ($activeGoals as $g): ?>
+                            <?php
+                                $hasMetric = $g['target_value'] !== null && $g['target_value'] !== '';
+                                $metricText = '';
+                                if ($hasMetric) {
+                                    $c = rtrim(rtrim(number_format((float)($g['current_value'] ?? $g['start_value'] ?? 0), 2, '.', ''), '0'), '.');
+                                    $t = rtrim(rtrim(number_format((float)$g['target_value'], 2, '.', ''), '0'), '.');
+                                    $metricText = trim($c . ' / ' . $t . ' ' . ($g['unit'] ?? ''));
+                                }
+                            ?>
+                            <a href="goals.php" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-50 dark:bg-[#202023] hover:bg-zinc-100 dark:hover:bg-zinc-800 transition text-xs">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wider bg-zinc-200/70 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 shrink-0">
+                                        <?= $g['horizon'] === 'long' ? 'Long' : 'Short' ?>
+                                    </span>
+                                    <span class="text-zinc-800 dark:text-zinc-200 font-medium truncate"><?= e($g['title']) ?></span>
+                                </div>
+                                <?php if ($metricText !== ''): ?>
+                                    <span class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 shrink-0"><?= e($metricText) ?></span>
+                                <?php endif; ?>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
+
+            <?php if (!empty($userFeatures['ideas'])): ?>
+            <!-- Quick Ideas Section -->
+            <div class="<?= (!empty($userFeatures['plan']) || !empty($userFeatures['learning']) || !empty($userFeatures['readings']) || !empty($userFeatures['goals'])) ? 'pt-4 border-t border-zinc-100 dark:border-zinc-800/60' : '' ?> space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-semibold text-zinc-900 dark:text-white flex items-center gap-1.5">
+                        <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-zinc-500"></i>
+                        <span>Ideas</span>
+                    </h3>
+                    <a href="ideas.php" class="text-xs font-medium text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200">
+                        Scratchpad &rarr;
+                    </a>
+                </div>
+                <form action="actions.php?action=create_idea" method="POST" class="flex items-center gap-1.5">
+                    <?= csrfField() ?>
+                    <input type="text" name="title" required placeholder="Jot a quick idea..." class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-zinc-100/70 dark:bg-[#202023] text-zinc-900 dark:text-zinc-100 text-xs placeholder:text-zinc-400 focus:outline-none border-0">
+                    <button type="submit" class="px-2.5 py-1.5 rounded-xl text-[11px] font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 transition cursor-pointer shrink-0">
+                        Save
+                    </button>
+                </form>
+                <?php if (!empty($topIdeas)): ?>
+                    <div class="space-y-1">
+                        <?php foreach ($topIdeas as $ideaItem): ?>
+                            <a href="ideas.php" class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-zinc-50 dark:hover:bg-[#202023] transition text-xs">
+                                <span class="text-zinc-700 dark:text-zinc-300 truncate"><?= e($ideaItem['title']) ?></span>
+                                <span class="text-[10px] text-zinc-400 capitalize shrink-0"><?= e($ideaItem['stage']) ?></span>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
                 <?php endif; ?>
             </div>
             <?php endif; ?>

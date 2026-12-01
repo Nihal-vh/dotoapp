@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 $userFeatures = $userFeatures ?? getUserFeatures($user ?? null);
-$isMoreActive = in_array($activeNav ?? '', ['learning', 'plan', 'analytics', 'profile'], true);
+$isMoreActive = in_array($activeNav ?? '', ['goals', 'ideas', 'learning', 'plan', 'analytics', 'profile'], true);
 ?>
         </main>
     </div>
@@ -61,6 +61,22 @@ $isMoreActive = in_array($activeNav ?? '', ['learning', 'plan', 'analytics', 'pr
 
         <!-- Navigation Shortcuts Grid -->
         <div class="grid grid-cols-2 gap-2.5">
+            <?php if (!empty($userFeatures['goals'])): ?>
+                <a href="goals.php" class="flex items-center gap-2.5 p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#202023] active:scale-[0.98] transition">
+                    <div class="w-8 h-8 rounded-xl bg-white dark:bg-[#18181b] shadow-2xs flex items-center justify-center text-zinc-700 dark:text-zinc-200">
+                        <i data-lucide="target" class="w-4 h-4"></i>
+                    </div>
+                    <div class="text-xs font-semibold text-zinc-900 dark:text-white">Goals</div>
+                </a>
+            <?php endif; ?>
+            <?php if (!empty($userFeatures['ideas'])): ?>
+                <a href="ideas.php" class="flex items-center gap-2.5 p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#202023] active:scale-[0.98] transition">
+                    <div class="w-8 h-8 rounded-xl bg-white dark:bg-[#18181b] shadow-2xs flex items-center justify-center text-zinc-700 dark:text-zinc-200">
+                        <i data-lucide="lightbulb" class="w-4 h-4"></i>
+                    </div>
+                    <div class="text-xs font-semibold text-zinc-900 dark:text-white">Ideas</div>
+                </a>
+            <?php endif; ?>
             <?php if (!empty($userFeatures['learning'])): ?>
                 <a href="learning.php" class="flex items-center gap-2.5 p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#202023] active:scale-[0.98] transition">
                     <div class="w-8 h-8 rounded-xl bg-white dark:bg-[#18181b] shadow-2xs flex items-center justify-center text-zinc-700 dark:text-zinc-200">

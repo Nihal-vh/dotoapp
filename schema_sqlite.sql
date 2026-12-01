@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS projects (
   status TEXT NOT NULL DEFAULT 'in_progress',
   priority TEXT NOT NULL DEFAULT 'medium',
   category TEXT DEFAULT NULL,
+  project_type TEXT NOT NULL DEFAULT 'software',
   resume_next_action TEXT DEFAULT NULL,
   continuity_notes TEXT DEFAULT NULL,
   last_worked_on DATETIME DEFAULT NULL,
@@ -157,3 +158,64 @@ CREATE TABLE IF NOT EXISTS reminders (
   FOREIGN KEY (todo_id) REFERENCES todos (id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_reminders_user ON reminders (user_id, remind_at, is_read);
+
+CREATE TABLE IF NOT EXISTS project_parts (
+  id TEXT PRIMARY KEY NOT NULL,
+  project_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  quantity INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'needed',
+  price TEXT DEFAULT NULL,
+  url TEXT DEFAULT NULL,
+  notes TEXT DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_parts_project ON project_parts (project_id);
+
+CREATE TABLE IF NOT EXISTS goals (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  project_id TEXT DEFAULT NULL,
+  title TEXT NOT NULL,
+  description TEXT DEFAULT NULL,
+  horizon TEXT NOT NULL DEFAULT 'short',
+  category TEXT NOT NULL DEFAULT 'general',
+  status TEXT NOT NULL DEFAULT 'active',
+  start_value REAL DEFAULT NULL,
+  current_value REAL DEFAULT NULL,
+  target_value REAL DEFAULT NULL,
+  unit TEXT DEFAULT NULL,
+  target_date DATE DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+  FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_goals_user ON goals (user_id, horizon, status);
+
+CREATE TABLE IF NOT EXISTS goal_items (
+  id TEXT PRIMARY KEY NOT NULL,
+  goal_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  item_type TEXT NOT NULL DEFAULT 'step',
+  quantity INTEGER NOT NULL DEFAULT 1,
+  completed INTEGER NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (goal_id) REFERENCES goals (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_goal_items_goal ON goal_items (goal_id);
+
+CREATE TABLE IF NOT EXISTS ideas (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  content TEXT DEFAULT NULL,
+  category TEXT NOT NULL DEFAULT 'general',
+  stage TEXT NOT NULL DEFAULT 'spark',
+  is_pinned INTEGER NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_ideas_user ON ideas (user_id, is_pinned, updated_at);

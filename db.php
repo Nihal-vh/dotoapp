@@ -52,7 +52,89 @@ class Database
 
         $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
         self::$activeDriver = 'mysql';
+        self::ensureMysqlSchema($pdo);
         return $pdo;
+    }
+
+    private static function ensureMysqlSchema(PDO $pdo): void
+    {
+        try {
+            $hasProjects = (bool)$pdo->query("SHOW TABLES LIKE 'projects'")->fetchColumn();
+            if (!$hasProjects) {
+                return;
+            }
+            $hasIdeas = (bool)$pdo->query("SHOW TABLES LIKE 'ideas'")->fetchColumn();
+            $hasProjectType = (bool)$pdo->query("SHOW COLUMNS FROM `projects` LIKE 'project_type'")->fetchColumn();
+            if ($hasIdeas && $hasProjectType) {
+                return;
+            }
+            if (!$hasProjectType) {
+                $pdo->exec("ALTER TABLE `projects` ADD COLUMN `project_type` VARCHAR(50) NOT NULL DEFAULT 'software' AFTER `category`");
+            }
+            $pdo->exec("CREATE TABLE IF NOT EXISTS `project_parts` (
+              `id` VARCHAR(36) NOT NULL,
+              `project_id` VARCHAR(36) NOT NULL,
+              `name` VARCHAR(191) NOT NULL,
+              `quantity` INT NOT NULL DEFAULT 1,
+              `status` VARCHAR(30) NOT NULL DEFAULT 'needed',
+              `price` VARCHAR(50) DEFAULT NULL,
+              `url` VARCHAR(500) DEFAULT NULL,
+              `notes` TEXT DEFAULT NULL,
+              `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+              PRIMARY KEY (`id`),
+              KEY `idx_parts_project` (`project_id`),
+              CONSTRAINT `fk_parts_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            $pdo->exec("CREATE TABLE IF NOT EXISTS `goals` (
+              `id` VARCHAR(36) NOT NULL,
+              `user_id` VARCHAR(36) NOT NULL,
+              `project_id` VARCHAR(36) DEFAULT NULL,
+              `title` VARCHAR(191) NOT NULL,
+              `description` TEXT DEFAULT NULL,
+              `horizon` VARCHAR(20) NOT NULL DEFAULT 'short',
+              `category` VARCHAR(50) NOT NULL DEFAULT 'general',
+              `status` VARCHAR(30) NOT NULL DEFAULT 'active',
+              `start_value` DOUBLE DEFAULT NULL,
+              `current_value` DOUBLE DEFAULT NULL,
+              `target_value` DOUBLE DEFAULT NULL,
+              `unit` VARCHAR(30) DEFAULT NULL,
+              `target_date` DATE DEFAULT NULL,
+              `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+              `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              PRIMARY KEY (`id`),
+              KEY `idx_goals_user` (`user_id`, `horizon`, `status`),
+              CONSTRAINT `fk_goals_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+              CONSTRAINT `fk_goals_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE SET NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            $pdo->exec("CREATE TABLE IF NOT EXISTS `goal_items` (
+              `id` VARCHAR(36) NOT NULL,
+              `goal_id` VARCHAR(36) NOT NULL,
+              `title` VARCHAR(255) NOT NULL,
+              `item_type` VARCHAR(30) NOT NULL DEFAULT 'step',
+              `quantity` INT NOT NULL DEFAULT 1,
+              `completed` TINYINT(1) NOT NULL DEFAULT 0,
+              `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+              PRIMARY KEY (`id`),
+              KEY `idx_goal_items_goal` (`goal_id`),
+              CONSTRAINT `fk_goal_items_goal` FOREIGN KEY (`goal_id`) REFERENCES `goals` (`id`) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            $pdo->exec("CREATE TABLE IF NOT EXISTS `ideas` (
+              `id` VARCHAR(36) NOT NULL,
+              `user_id` VARCHAR(36) NOT NULL,
+              `title` VARCHAR(191) NOT NULL,
+              `content` TEXT DEFAULT NULL,
+              `category` VARCHAR(50) NOT NULL DEFAULT 'general',
+              `stage` VARCHAR(30) NOT NULL DEFAULT 'spark',
+              `is_pinned` TINYINT(1) NOT NULL DEFAULT 0,
+              `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+              `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              PRIMARY KEY (`id`),
+              KEY `idx_ideas_user` (`user_id`, `is_pinned`, `updated_at`),
+              CONSTRAINT `fk_ideas_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        } catch (Throwable $e) {
+            error_log('MySQL schema auto-migration warning: ' . $e->getMessage());
+        }
     }
 
     private static function connectSqlite(): PDO
@@ -73,15 +155,17 @@ class Database
         $pdo->exec('PRAGMA journal_mode = WAL;');
         $pdo->exec('PRAGMA busy_timeout = 5000;');
 
-        // Auto-initialize SQLite schema if empty
-        $check = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='users'")->fetchColumn();
-        if (!$check) {
-            $schemaPath = __DIR__ . '/schema_sqlite.sql';
-            if (is_file($schemaPath)) {
-                $sql = file_get_contents($schemaPath);
-                if ($sql) {
-                    $pdo->exec($sql);
-                }
+        // Auto-initialize SQLite schema or apply incremental migrations safely
+        $schemaPath = __DIR__ . '/schema_sqlite.sql';
+        $hasGoals = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='goals'")->fetchColumn();
+        if (!$hasGoals && is_file($schemaPath)) {
+            $sql = file_get_contents($schemaPath);
+            if ($sql) {
+                $pdo->exec($sql);
+            }
+            $projCols = $pdo->query("PRAGMA table_info(projects)")->fetchAll(PDO::FETCH_COLUMN, 1);
+            if (!in_array('project_type', $projCols, true)) {
+                $pdo->exec("ALTER TABLE projects ADD COLUMN project_type TEXT NOT NULL DEFAULT 'software'");
             }
         }
 

@@ -70,6 +70,22 @@ $allNavItems = [
         'badge' => null
     ],
     [
+        'id' => 'goals',
+        'feature' => 'goals',
+        'label' => 'Goals',
+        'icon' => 'target',
+        'url' => 'goals.php',
+        'badge' => null
+    ],
+    [
+        'id' => 'ideas',
+        'feature' => 'ideas',
+        'label' => 'Ideas',
+        'icon' => 'lightbulb',
+        'url' => 'ideas.php',
+        'badge' => null
+    ],
+    [
         'id' => 'learning',
         'feature' => 'learning',
         'label' => 'Learning Roadmaps',
