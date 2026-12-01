@@ -516,6 +516,49 @@ try {
             break;
         }
 
+        case 'dismiss_notification': {
+            $notifId = trim((string)($_POST['id'] ?? ''));
+            if ($notifId === '') {
+                respond(false, 'Notification ID is required.');
+            }
+
+            if (str_starts_with($notifId, 'reminder_')) {
+                $remId = substr($notifId, 9);
+                $db->prepare('UPDATE reminders SET is_read = 1 WHERE id = ? AND user_id = ?')->execute([$remId, $userId]);
+                respond(true, 'Reminder dismissed.');
+            }
+
+            $uStmt = $db->prepare('SELECT preferences FROM users WHERE id = ? LIMIT 1');
+            $uStmt->execute([$userId]);
+            $raw = $uStmt->fetchColumn();
+            $prefs = $raw ? json_decode((string)$raw, true) : [];
+            if (!is_array($prefs)) $prefs = [];
+            $dismissed = is_array($prefs['dismissed_notifications'] ?? null) ? $prefs['dismissed_notifications'] : [];
+
+            $tomorrow = getTomorrowDate();
+            // Prune stale plan_YYYY-MM-DD and expired proj_* entries cleanly
+            foreach ($dismissed as $k => $v) {
+                if (str_starts_with((string)$k, 'plan_') && $k !== 'plan_' . $tomorrow) {
+                    unset($dismissed[$k]);
+                } elseif (str_starts_with((string)$k, 'proj_') && (int)$v <= time()) {
+                    unset($dismissed[$k]);
+                }
+            }
+
+            if ($notifId === 'plan_tomorrow' || str_starts_with($notifId, 'plan_')) {
+                $dismissed['plan_' . $tomorrow] = true;
+            } elseif (str_starts_with($notifId, 'proj_')) {
+                $dismissed[$notifId] = time() + 86400; // Suppress project nudge for 24h
+            }
+
+            $prefs['dismissed_notifications'] = $dismissed;
+            $db->prepare('UPDATE users SET preferences = ?, updated_at = ? WHERE id = ?')
+               ->execute([json_encode($prefs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), date('Y-m-d H:i:s'), $userId]);
+
+            respond(true, 'Notification dismissed.');
+            break;
+        }
+
         case 'dismiss_all_reminders': {
             $stmt = $db->prepare('UPDATE reminders SET is_read = 1 WHERE user_id = ?');
             $stmt->execute([$userId]);

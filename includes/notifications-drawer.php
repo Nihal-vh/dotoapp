@@ -61,8 +61,9 @@ $notifItems = $notificationsData['items'] ?? [];
                 </div>
             <?php else: ?>
                 <?php foreach ($notifItems as $item): ?>
+                    <?php $isLinkCard = in_array($item['type'] ?? '', ['plan', 'project'], true) && !empty($item['action_url']); ?>
                     <div data-notif-card data-notif-id="<?= e($item['id']) ?>" class="p-3.5 rounded-2xl bg-zinc-50/80 dark:bg-[#202023] space-y-2.5 hover:bg-zinc-100/70 dark:hover:bg-[#27272a] transition-all duration-200">
-                        <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-start justify-between gap-2 <?= $isLinkCard ? 'cursor-pointer' : '' ?>" <?= $isLinkCard ? 'onclick="return dismissNotificationAndNavigate(event, \'' . e($item['id']) . '\', \'' . e($item['action_url']) . '\');"' : '' ?>>
                             <div class="flex items-start gap-2.5 min-w-0">
                                 <div class="mt-0.5 shrink-0">
                                     <i data-lucide="<?= e($item['icon']) ?>" class="w-4 h-4 <?= e($item['icon_color']) ?>"></i>
@@ -133,7 +134,15 @@ $notifItems = $notificationsData['items'] ?? [];
                                 </form>
 
                             <?php elseif (!empty($item['action_url'])): ?>
-                                <a href="<?= e($item['action_url']) ?>" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer shadow-xs">
+                                <form action="actions.php?action=dismiss_notification" method="POST" data-no-reload="true">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="id" value="<?= e($item['id']) ?>">
+                                    <input type="hidden" name="redirect_to" value="<?= e($_SERVER['REQUEST_URI'] ?? 'index.php') ?>">
+                                    <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-600 transition cursor-pointer">
+                                        Dismiss
+                                    </button>
+                                </form>
+                                <a href="<?= e($item['action_url']) ?>" onclick="return dismissNotificationAndNavigate(event, '<?= e($item['id']) ?>', '<?= e($item['action_url']) ?>');" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer shadow-xs">
                                     Open &rarr;
                                 </a>
                             <?php endif; ?>
@@ -188,6 +197,34 @@ $notifItems = $notificationsData['items'] ?? [];
         if (backdrop) {
             backdrop.classList.add('hidden');
         }
+    }
+
+    function dismissNotificationAndNavigate(event, notifId, targetUrl) {
+        if (event) event.preventDefault();
+        const card = event && event.target ? event.target.closest('[data-notif-card]') : null;
+        if (card) {
+            card.remove();
+            const remaining = document.querySelectorAll('#notifications-list [data-notif-card]').length;
+            if (window.updateNotificationBadges) window.updateNotificationBadges(remaining);
+        }
+        try {
+            const body = new URLSearchParams();
+            body.set('csrf_token', window.DOTO_CSRF_TOKEN || '');
+            body.set('id', notifId);
+            fetch('actions.php?action=dismiss_notification', {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                },
+                body: body.toString(),
+                credentials: 'same-origin',
+                keepalive: true,
+            }).catch(() => {});
+        } catch (e) {}
+        setTimeout(() => { window.location.href = targetUrl; }, 80);
+        return false;
     }
 
     function escapeNotifHtml(str) {
@@ -298,15 +335,24 @@ $notifItems = $notificationsData['items'] ?? [];
                 `;
             } else if (item.action_url) {
                 actionsHtml = `
-                    <a href="${escapeNotifHtml(item.action_url)}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer shadow-xs">
+                    <form action="actions.php?action=dismiss_notification" method="POST" data-no-reload="true">
+                        <input type="hidden" name="csrf_token" value="${escapeNotifHtml(csrf)}">
+                        <input type="hidden" name="id" value="${escapeNotifHtml(item.id)}">
+                        <input type="hidden" name="redirect_to" value="${escapeNotifHtml(redirectVal)}">
+                        <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-600 transition cursor-pointer">
+                            Dismiss
+                        </button>
+                    </form>
+                    <a href="${escapeNotifHtml(item.action_url)}" onclick="return dismissNotificationAndNavigate(event, '${escapeNotifHtml(item.id)}', '${escapeNotifHtml(item.action_url)}');" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer shadow-xs">
                         Open &rarr;
                     </a>
                 `;
             }
 
+            const isLinkCard = (item.type === 'plan' || item.type === 'project') && Boolean(item.action_url);
             return `
                 <div data-notif-card data-notif-id="${escapeNotifHtml(item.id)}" class="p-3.5 rounded-2xl bg-zinc-50/80 dark:bg-[#202023] space-y-2.5 hover:bg-zinc-100/70 dark:hover:bg-[#27272a] transition-all duration-200">
-                    <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-start justify-between gap-2 ${isLinkCard ? 'cursor-pointer' : ''}" ${isLinkCard ? `onclick="return dismissNotificationAndNavigate(event, '${escapeNotifHtml(item.id)}', '${escapeNotifHtml(item.action_url)}');"` : ''}>
                         <div class="flex items-start gap-2.5 min-w-0">
                             <div class="mt-0.5 shrink-0">
                                 <i data-lucide="${escapeNotifHtml(item.icon)}" class="w-4 h-4 ${escapeNotifHtml(item.icon_color)}"></i>

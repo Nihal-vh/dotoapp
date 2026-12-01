@@ -175,6 +175,12 @@ function getPendingNotifications(string $userId, ?array $userFeatures = null): a
     $allowProjects = $userFeatures ? ($userFeatures['projects'] ?? true) : true;
     $allowPlan = $userFeatures ? ($userFeatures['plan'] ?? true) : true;
 
+    $prefStmt = $db->prepare('SELECT preferences FROM users WHERE id = ? LIMIT 1');
+    $prefStmt->execute([$userId]);
+    $rawPrefs = $prefStmt->fetchColumn();
+    $userPrefs = $rawPrefs ? json_decode((string)$rawPrefs, true) : [];
+    $dismissed = is_array($userPrefs['dismissed_notifications'] ?? null) ? $userPrefs['dismissed_notifications'] : [];
+
     // 1. Overdue tasks
     $stmt = $db->prepare('SELECT id, title, target_date, priority, project_id FROM todos WHERE user_id = ? AND target_date < ? AND completed = 0 ORDER BY target_date ASC LIMIT 10');
     $stmt->execute([$userId, $today]);
@@ -240,8 +246,12 @@ function getPendingNotifications(string $userId, ?array $userFeatures = null): a
         $stmt = $db->prepare('SELECT id, name, resume_next_action, last_worked_on FROM projects WHERE user_id = ? AND status = "in_progress" AND (last_worked_on IS NULL OR last_worked_on < ?) LIMIT 3');
         $stmt->execute([$userId, $threeDaysAgo]);
         foreach ($stmt->fetchAll() as $p) {
+            $projKey = 'proj_' . $p['id'];
+            if ((int)($dismissed[$projKey] ?? 0) > time()) {
+                continue;
+            }
             $items[] = [
-                'id' => 'proj_' . $p['id'],
+                'id' => $projKey,
                 'type' => 'project',
                 'title' => 'Project Continuity: ' . $p['name'],
                 'subtitle' => !empty($p['resume_next_action']) ? 'Next action: ' . $p['resume_next_action'] : 'No session logged recently',
@@ -259,22 +269,25 @@ function getPendingNotifications(string $userId, ?array $userFeatures = null): a
     $currentHour = (int)date('G');
     if ($allowPlan && $currentHour >= 17) {
         $tomorrow = getTomorrowDate();
-        $tStmt = $db->prepare('SELECT COUNT(*) FROM todos WHERE user_id = ? AND target_date = ?');
-        $tStmt->execute([$userId, $tomorrow]);
-        $tomorrowTodosCount = (int)$tStmt->fetchColumn();
-        if ($tomorrowTodosCount === 0) {
-            $items[] = [
-                'id' => 'plan_tomorrow',
-                'type' => 'plan',
-                'title' => 'Plan tomorrow\'s priorities',
-                'subtitle' => 'You haven\'t scheduled any focus tasks for tomorrow yet.',
-                'badge' => 'Planning',
-                'badge_color' => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
-                'icon' => 'calendar-plus',
-                'icon_color' => 'text-emerald-500',
-                'action_type' => 'link',
-                'action_url' => 'plan-tomorrow.php',
-            ];
+        $planKey = 'plan_' . $tomorrow;
+        if (empty($dismissed[$planKey])) {
+            $tStmt = $db->prepare('SELECT COUNT(*) FROM todos WHERE user_id = ? AND target_date = ?');
+            $tStmt->execute([$userId, $tomorrow]);
+            $tomorrowTodosCount = (int)$tStmt->fetchColumn();
+            if ($tomorrowTodosCount === 0) {
+                $items[] = [
+                    'id' => 'plan_tomorrow',
+                    'type' => 'plan',
+                    'title' => 'Plan tomorrow\'s priorities',
+                    'subtitle' => 'You haven\'t scheduled any focus tasks for tomorrow yet.',
+                    'badge' => 'Planning',
+                    'badge_color' => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
+                    'icon' => 'calendar-plus',
+                    'icon_color' => 'text-emerald-500',
+                    'action_type' => 'link',
+                    'action_url' => 'plan-tomorrow.php',
+                ];
+            }
         }
     }
 
