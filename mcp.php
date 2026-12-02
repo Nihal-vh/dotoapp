@@ -10,14 +10,22 @@ require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/mcp_service.php';
 
 header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+header('Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization, X-API-Key, Mcp-Session-Id, MCP-Protocol-Version');
+header('Access-Control-Expose-Headers: Mcp-Session-Id');
 header('Cache-Control: no-store');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
     exit;
 }
+
+if ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
+    http_response_code(204);
+    exit;
+}
+
+@set_time_limit(60);
 
 function extractIncomingMcpToken(): string
 {
@@ -70,7 +78,18 @@ if (!$user) {
     ], 401);
 }
 
+$incomingSessionId = trim((string)($_SERVER['HTTP_MCP_SESSION_ID'] ?? ''));
+if ($incomingSessionId !== '') {
+    header('Mcp-Session-Id: ' . preg_replace('/[^a-zA-Z0-9._:-]/', '', $incomingSessionId));
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    $acceptHdr = strtolower((string)($_SERVER['HTTP_ACCEPT'] ?? ''));
+    if (str_contains($acceptHdr, 'text/event-stream') && !str_contains($acceptHdr, 'application/json')) {
+        http_response_code(405);
+        header('Allow: POST, DELETE, OPTIONS');
+        exit;
+    }
     jsonResponse([
         'name' => 'doto-mcp',
         'version' => '1.0.0',
@@ -119,4 +138,10 @@ if (empty($responses)) {
 }
 
 header('Content-Type: application/json; charset=utf-8');
-echo json_encode($isBatch ? $responses : $responses[0], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$payload = json_encode($isBatch ? $responses : $responses[0], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+if ($payload === false) {
+    http_response_code(500);
+    echo json_encode(['jsonrpc' => '2.0', 'id' => null, 'error' => ['code' => -32603, 'message' => 'Failed to encode JSON-RPC response.']]);
+    exit;
+}
+echo $payload;

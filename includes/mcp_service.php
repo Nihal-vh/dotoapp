@@ -475,7 +475,7 @@ function getMcpToolsCatalog(): array
         ],
         [
             'name' => 'add_learning_topic',
-            'description' => 'Add a step-by-step topic/module (and optional starter resources) to an existing learning roadmap.',
+            'description' => 'Add a single step-by-step topic/module to an existing learning roadmap (prefer create_learning_roadmap or add_learning_topics instead of calling this in parallel when adding multiple topics).',
             'inputSchema' => [
                 'type' => 'object',
                 'properties' => [
@@ -487,6 +487,7 @@ function getMcpToolsCatalog(): array
                     'estimated_time' => ['type' => 'string', 'description' => 'Estimated duration (e.g. 2h, 4 days)'],
                     'is_milestone' => ['type' => 'boolean', 'description' => 'Mark as a milestone project/checkpoint'],
                     'order_index' => ['type' => 'integer', 'description' => 'Optional sort position (defaults to appending at the end)'],
+                    'allow_duplicate' => ['type' => 'boolean', 'description' => 'Allow inserting even if the same phase+title already exists (default: false)'],
                     'resources' => [
                         'type' => 'array',
                         'description' => 'Optional resources to attach to this step',
@@ -502,6 +503,48 @@ function getMcpToolsCatalog(): array
                     ],
                 ],
                 'required' => ['learning_id', 'title'],
+            ],
+        ],
+        [
+            'name' => 'add_learning_topics',
+            'description' => 'Bulk-add multiple ordered step-by-step topics (and optional resources) to an existing learning roadmap in a single atomic transaction. Use this instead of parallel add_learning_topic calls.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'learning_id' => ['type' => 'string', 'description' => 'Target learning roadmap ID'],
+                    'replace_existing' => ['type' => 'boolean', 'description' => 'If true, deletes existing topics on this roadmap before inserting the new list (default: false)'],
+                    'skip_duplicates' => ['type' => 'boolean', 'description' => 'Skip topics whose phase + title already exist on this roadmap (default: true)'],
+                    'topics' => [
+                        'type' => 'array',
+                        'description' => 'Ordered list of step-by-step topics to insert atomically',
+                        'items' => [
+                            'type' => 'object',
+                            'properties' => [
+                                'phase' => ['type' => 'string', 'description' => 'Phase/stage label (e.g. Module 1: Fundamentals)'],
+                                'title' => ['type' => 'string', 'description' => 'Step/topic title'],
+                                'description' => ['type' => 'string'],
+                                'key_concepts' => ['type' => 'string', 'description' => 'Newline- or comma-separated subtopics'],
+                                'estimated_time' => ['type' => 'string'],
+                                'is_milestone' => ['type' => 'boolean'],
+                                'order_index' => ['type' => 'integer'],
+                                'resources' => [
+                                    'type' => 'array',
+                                    'items' => [
+                                        'type' => 'object',
+                                        'properties' => [
+                                            'title' => ['type' => 'string'],
+                                            'type' => ['type' => 'string', 'enum' => ['video', 'article', 'book', 'course', 'documentation', 'project']],
+                                            'url' => ['type' => 'string'],
+                                        ],
+                                        'required' => ['title'],
+                                    ],
+                                ],
+                            ],
+                            'required' => ['title'],
+                        ],
+                    ],
+                ],
+                'required' => ['learning_id', 'topics'],
             ],
         ],
         [
@@ -654,10 +697,156 @@ function getMcpToolsCatalog(): array
 }
 
 /**
+ * Decode JSON stringified payloads (handles single or double JSON-encoded arguments from MCP bridges).
+ */
+function mcpDecodeJsonIfString(mixed $raw): mixed
+{
+    for ($pass = 0; $pass < 2 && is_string($raw); $pass++) {
+        $trimmed = trim($raw);
+        if ($trimmed === '') {
+            return null;
+        }
+        $first = $trimmed[0];
+        if ($first !== '[' && $first !== '{' && $first !== '"') {
+            break;
+        }
+        $decoded = json_decode($trimmed, true);
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            break;
+        }
+        $raw = $decoded;
+    }
+    return $raw;
+}
+
+/**
+ * Normalize topic arrays, module wrappers, stringified JSON arrays, or shorthand strings into flat ordered topic arrays.
+ */
+function mcpNormalizeTopicList(mixed $rawTopics, mixed $fallbackModules = null): array
+{
+    $source = $rawTopics !== null && $rawTopics !== '' && $rawTopics !== [] ? $rawTopics : $fallbackModules;
+    $source = mcpDecodeJsonIfString($source);
+    if ($source === null || $source === '' || $source === []) {
+        return [];
+    }
+    if (!is_array($source)) {
+        if (is_string($source)) {
+            $lines = preg_split('/\r\n|\r|\n/', $source) ?: [];
+            $out = [];
+            foreach ($lines as $line) {
+                $clean = trim(ltrim($line, "-*•0123456789.) \t"));
+                if ($clean !== '') {
+                    $out[] = ['title' => $clean];
+                }
+            }
+            return $out;
+        }
+        return [];
+    }
+
+    // If an associative single topic object was passed instead of a list of topics, wrap it
+    if (!array_is_list($source) && (isset($source['title']) || isset($source['name']) || isset($source['topic']) || isset($source['topics']))) {
+        $source = [$source];
+    }
+
+    $flat = [];
+    foreach ($source as $entry) {
+        $entry = mcpDecodeJsonIfString($entry);
+        if (is_string($entry)) {
+            $clean = trim($entry);
+            if ($clean === '') continue;
+            $phase = null;
+            $title = $clean;
+            if (str_contains($clean, '::')) {
+                [$pPart, $tPart] = explode('::', $clean, 2);
+                if (trim($pPart) !== '' && trim($tPart) !== '') {
+                    $phase = trim($pPart);
+                    $title = trim($tPart);
+                }
+            }
+            $flat[] = ['phase' => $phase, 'title' => $title];
+            continue;
+        }
+        if (!is_array($entry)) {
+            continue;
+        }
+
+        // Flatten nested module wrappers e.g. {"phase": "Module 1", "topics": [...]}
+        $nestedChildren = $entry['topics'] ?? $entry['steps'] ?? $entry['items'] ?? null;
+        $nestedChildren = mcpDecodeJsonIfString($nestedChildren);
+        if (is_array($nestedChildren) && !empty($nestedChildren)) {
+            $modPhase = trim((string)($entry['phase'] ?? $entry['module'] ?? $entry['title'] ?? $entry['name'] ?? ''));
+            foreach (mcpNormalizeTopicList($nestedChildren) as $childTopic) {
+                if (empty($childTopic['phase']) && $modPhase !== '') {
+                    $childTopic['phase'] = $modPhase;
+                }
+                $flat[] = $childTopic;
+            }
+            continue;
+        }
+
+        $title = trim((string)($entry['title'] ?? $entry['name'] ?? $entry['topic'] ?? ''));
+        if ($title === '') {
+            continue;
+        }
+        $entry['title'] = $title;
+        if (array_key_exists('resources', $entry)) {
+            $decodedRes = mcpDecodeJsonIfString($entry['resources']);
+            $entry['resources'] = is_array($decodedRes) ? $decodedRes : [];
+        }
+        $flat[] = $entry;
+    }
+
+    return $flat;
+}
+
+/**
+ * Execute a DB write callback safely inside a transaction (supports nested safety).
+ */
+function mcpRunInTransaction(PDO $db, callable $fn): mixed
+{
+    $startedTx = false;
+    if (!$db->inTransaction()) {
+        $db->beginTransaction();
+        $startedTx = true;
+    }
+    try {
+        $result = $fn();
+        if ($startedTx && $db->inTransaction()) {
+            $db->commit();
+        }
+        return $result;
+    } catch (Throwable $e) {
+        if ($startedTx && $db->inTransaction()) {
+            $db->rollBack();
+        }
+        throw $e;
+    }
+}
+
+/**
+ * Check if a roadmap already has a topic matching the exact same phase + title (case-insensitive).
+ */
+function mcpFindExistingTopicByTitlePhase(PDO $db, string $learningId, string $title, ?string $phase): ?array
+{
+    $normTitle = mb_strtolower(trim($title));
+    $normPhase = mb_strtolower(trim((string)($phase ?? '')));
+    $stmt = $db->prepare('SELECT * FROM learning_topics WHERE learning_id = ?');
+    $stmt->execute([$learningId]);
+    foreach ($stmt->fetchAll() as $row) {
+        if (mb_strtolower(trim((string)$row['title'])) === $normTitle && mb_strtolower(trim((string)($row['phase'] ?? ''))) === $normPhase) {
+            return $row;
+        }
+    }
+    return null;
+}
+
+/**
  * Normalize key_concepts from array or string into clean newline-delimited bullets.
  */
 function mcpNormalizeKeyConcepts(mixed $raw): ?string
 {
+    $raw = mcpDecodeJsonIfString($raw);
     if (is_array($raw)) {
         $lines = array_values(array_filter(array_map(fn($v) => trim((string)$v), $raw), fn($v) => $v !== ''));
         return $lines ? implode("\n", $lines) : null;
@@ -673,7 +862,7 @@ function mcpInsertLearningTopic(PDO $db, string $learningId, array $input, int $
 {
     $tid = Database::uuid();
     $phase = !empty($input['phase']) ? trim((string)$input['phase']) : null;
-    $title = trim((string)($input['title'] ?? ''));
+    $title = trim((string)($input['title'] ?? $input['name'] ?? $input['topic'] ?? ''));
     $description = !empty($input['description']) ? trim((string)$input['description']) : null;
     $keyConcepts = array_key_exists('key_concepts', $input) ? mcpNormalizeKeyConcepts($input['key_concepts']) : null;
     $estimatedTime = !empty($input['estimated_time']) ? trim((string)$input['estimated_time']) : null;
@@ -682,10 +871,12 @@ function mcpInsertLearningTopic(PDO $db, string $learningId, array $input, int $
     $db->prepare('INSERT INTO learning_topics (id, learning_id, phase, title, description, key_concepts, estimated_time, is_milestone, completed, order_index, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)')
        ->execute([$tid, $learningId, $phase, $title, $description, $keyConcepts, $estimatedTime, $isMilestone, $orderIndex, $now, $now]);
 
-    if (!empty($input['resources']) && is_array($input['resources'])) {
+    $rawResources = array_key_exists('resources', $input) ? mcpDecodeJsonIfString($input['resources']) : null;
+    if (!empty($rawResources) && is_array($rawResources)) {
         $allowedTypes = ['video', 'article', 'book', 'course', 'documentation', 'project'];
         $resIdx = 1;
-        foreach ($input['resources'] as $resInput) {
+        foreach ($rawResources as $resInput) {
+            $resInput = mcpDecodeJsonIfString($resInput);
             if (!is_array($resInput) || empty(trim((string)($resInput['title'] ?? '')))) {
                 continue;
             }
@@ -1455,25 +1646,35 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
             $description = !empty($args['description']) ? trim((string)$args['description']) : null;
             $status = in_array($args['status'] ?? '', ['not_started', 'in_progress', 'completed', 'paused', 'archived'], true) ? (string)$args['status'] : 'in_progress';
 
-            $lid = Database::uuid();
-            $db->prepare('INSERT INTO learning_items (id, user_id, title, description, category, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-               ->execute([$lid, $userId, $title, $description, $category, $status, $now, $now]);
+            $rawTopics = $args['topics'] ?? $args['steps'] ?? $args['modules'] ?? null;
+            $normalizedTopics = mcpNormalizeTopicList($args['topics'] ?? null, $args['modules'] ?? $args['steps'] ?? null);
+            $hasRawTopics = ($rawTopics !== null && $rawTopics !== '' && $rawTopics !== []);
+            if ($hasRawTopics && empty($normalizedTopics)) {
+                throw new InvalidArgumentException('topics payload was provided but contained no valid topic objects with a title.');
+            }
 
-            if (!empty($args['topics']) && is_array($args['topics'])) {
+            $lid = Database::uuid();
+            mcpRunInTransaction($db, function () use ($db, $lid, $userId, $title, $description, $category, $status, $normalizedTopics, $now): void {
+                $db->prepare('INSERT INTO learning_items (id, user_id, title, description, category, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+                   ->execute([$lid, $userId, $title, $description, $category, $status, $now, $now]);
+
                 $stepIdx = 1;
-                foreach ($args['topics'] as $tInput) {
-                    if (!is_array($tInput) || empty(trim((string)($tInput['title'] ?? '')))) {
-                        continue;
-                    }
+                foreach ($normalizedTopics as $tInput) {
                     $orderIndex = isset($tInput['order_index']) ? (int)$tInput['order_index'] : $stepIdx;
                     mcpInsertLearningTopic($db, $lid, $tInput, $orderIndex, $now);
                     $stepIdx = max($stepIdx + 1, $orderIndex + 1);
                 }
-            }
+            });
 
             $stmt = $db->prepare('SELECT * FROM learning_items WHERE id = ?');
             $stmt->execute([$lid]);
-            return ['created' => mcpHydrateLearningRoadmap($db, $stmt->fetch())];
+            $hydrated = mcpHydrateLearningRoadmap($db, $stmt->fetch());
+            return [
+                'created' => $hydrated,
+                'id' => $hydrated['id'],
+                'total_topics' => $hydrated['progress']['total_topics'],
+                'total_resources' => $hydrated['progress']['total_resources'],
+            ];
         }
 
         case 'update_learning_roadmap': {
@@ -1512,19 +1713,40 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
             $chk->execute([$learningId, $userId]);
             if (!$chk->fetch()) throw new InvalidArgumentException('Learning roadmap not found.');
 
-            $title = trim((string)($args['title'] ?? ''));
-            if ($title === '') throw new InvalidArgumentException('title is required.');
-
-            if (array_key_exists('order_index', $args)) {
-                $orderIndex = (int)$args['order_index'];
-            } else {
-                $mStmt = $db->prepare('SELECT COALESCE(MAX(order_index), 0) FROM learning_topics WHERE learning_id = ?');
-                $mStmt->execute([$learningId]);
-                $orderIndex = ((int)$mStmt->fetchColumn()) + 1;
+            // Also tolerate batch payload if caller passes `topics` to add_learning_topic
+            if (isset($args['topics']) && empty(trim((string)($args['title'] ?? '')))) {
+                return executeMcpTool($db, $user, 'add_learning_topics', $args);
             }
 
-            $tid = mcpInsertLearningTopic($db, $learningId, $args, $orderIndex, $now);
-            $db->prepare('UPDATE learning_items SET updated_at = ? WHERE id = ?')->execute([$now, $learningId]);
+            $title = trim((string)($args['title'] ?? $args['name'] ?? ''));
+            if ($title === '') throw new InvalidArgumentException('title is required.');
+            $phase = !empty($args['phase']) ? trim((string)$args['phase']) : null;
+            $allowDuplicate = !empty($args['allow_duplicate']);
+
+            if (!$allowDuplicate) {
+                $dup = mcpFindExistingTopicByTitlePhase($db, $learningId, $title, $phase);
+                if ($dup) {
+                    $rStmt = $db->prepare('SELECT * FROM learning_resources WHERE topic_id = ? ORDER BY order_index ASC, created_at ASC');
+                    $rStmt->execute([$dup['id']]);
+                    $dup['resources'] = $rStmt->fetchAll();
+                    return ['created' => $dup, 'deduplicated' => true];
+                }
+            }
+
+            $tid = mcpRunInTransaction($db, function () use ($db, $learningId, $args, $title, $now): string {
+                $topicInput = $args;
+                $topicInput['title'] = $title;
+                if (array_key_exists('order_index', $args)) {
+                    $orderIndex = (int)$args['order_index'];
+                } else {
+                    $mStmt = $db->prepare('SELECT COALESCE(MAX(order_index), 0) FROM learning_topics WHERE learning_id = ?');
+                    $mStmt->execute([$learningId]);
+                    $orderIndex = ((int)$mStmt->fetchColumn()) + 1;
+                }
+                $newTid = mcpInsertLearningTopic($db, $learningId, $topicInput, $orderIndex, $now);
+                $db->prepare('UPDATE learning_items SET updated_at = ? WHERE id = ?')->execute([$now, $learningId]);
+                return $newTid;
+            });
 
             $tStmt = $db->prepare('SELECT * FROM learning_topics WHERE id = ?');
             $tStmt->execute([$tid]);
@@ -1534,6 +1756,60 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
             $topic['resources'] = $rStmt->fetchAll();
 
             return ['created' => $topic];
+        }
+
+        case 'add_learning_topics': {
+            $learningId = trim((string)($args['learning_id'] ?? ''));
+            $chk = $db->prepare('SELECT * FROM learning_items WHERE id = ? AND user_id = ? LIMIT 1');
+            $chk->execute([$learningId, $userId]);
+            $roadmapRow = $chk->fetch();
+            if (!$roadmapRow) throw new InvalidArgumentException('Learning roadmap not found.');
+
+            $normalizedTopics = mcpNormalizeTopicList($args['topics'] ?? null, $args['modules'] ?? $args['steps'] ?? null);
+            if (empty($normalizedTopics)) {
+                throw new InvalidArgumentException('topics array must contain at least one valid topic with a title.');
+            }
+
+            $replaceExisting = !empty($args['replace_existing']);
+            $skipDuplicates = !array_key_exists('skip_duplicates', $args) || !empty($args['skip_duplicates']);
+
+            $counts = mcpRunInTransaction($db, function () use ($db, $learningId, $normalizedTopics, $replaceExisting, $skipDuplicates, $now): array {
+                if ($replaceExisting) {
+                    $db->prepare('DELETE FROM learning_topics WHERE learning_id = ?')->execute([$learningId]);
+                    $nextOrder = 1;
+                } else {
+                    $mStmt = $db->prepare('SELECT COALESCE(MAX(order_index), 0) FROM learning_topics WHERE learning_id = ?');
+                    $mStmt->execute([$learningId]);
+                    $nextOrder = ((int)$mStmt->fetchColumn()) + 1;
+                }
+
+                $added = 0;
+                $skipped = 0;
+                foreach ($normalizedTopics as $tInput) {
+                    $tTitle = (string)$tInput['title'];
+                    $tPhase = !empty($tInput['phase']) ? trim((string)$tInput['phase']) : null;
+                    if (!$replaceExisting && $skipDuplicates && mcpFindExistingTopicByTitlePhase($db, $learningId, $tTitle, $tPhase)) {
+                        $skipped++;
+                        continue;
+                    }
+                    $orderIndex = isset($tInput['order_index']) ? (int)$tInput['order_index'] : $nextOrder;
+                    mcpInsertLearningTopic($db, $learningId, $tInput, $orderIndex, $now);
+                    $nextOrder = max($nextOrder + 1, $orderIndex + 1);
+                    $added++;
+                }
+
+                $db->prepare('UPDATE learning_items SET updated_at = ? WHERE id = ?')->execute([$now, $learningId]);
+                return ['added' => $added, 'skipped' => $skipped];
+            });
+
+            $chk->execute([$learningId, $userId]);
+            $hydrated = mcpHydrateLearningRoadmap($db, $chk->fetch());
+            return [
+                'roadmap' => $hydrated,
+                'added_count' => $counts['added'],
+                'skipped_count' => $counts['skipped'],
+                'total_topics' => $hydrated['progress']['total_topics'],
+            ];
         }
 
         case 'update_learning_topic': {
@@ -1813,7 +2089,7 @@ function handleMcpJsonRpcRequest(PDO $db, array $user, array $req): ?array
                             'name' => 'doto-mcp',
                             'version' => '1.0.0',
                         ],
-                        'instructions' => 'DOTO Personal Work OS MCP server. Use get_workspace_overview first to see active tasks, hardware/software projects, goals, ideas, books, habits, sleep logs, and learning roadmaps before editing or creating items. For learning roadmaps, use create_learning_roadmap, get_learning_roadmap, add_learning_topic, update_learning_topic, and add_learning_resource to build and track step-by-step skill paths.',
+                        'instructions' => 'DOTO Personal Work OS MCP server. Use get_workspace_overview first to see active tasks, hardware/software projects, goals, ideas, books, habits, sleep logs, and learning roadmaps before editing or creating items. For learning roadmaps, always prefer a single atomic call with create_learning_roadmap (passing the full ordered topics array) or add_learning_topics (for bulk additions) instead of firing parallel add_learning_topic calls.',
                     ],
                 ];
             }
@@ -1832,9 +2108,19 @@ function handleMcpJsonRpcRequest(PDO $db, array $user, array $req): ?array
 
             case 'tools/call': {
                 $toolName = (string)($params['name'] ?? '');
-                $toolArgs = is_array($params['arguments'] ?? null) ? $params['arguments'] : [];
+                $rawArgs = $params['arguments'] ?? [];
+                if (is_string($rawArgs)) {
+                    $decodedArgs = json_decode($rawArgs, true);
+                    $toolArgs = is_array($decodedArgs) ? $decodedArgs : [];
+                } else {
+                    $toolArgs = is_array($rawArgs) ? $rawArgs : [];
+                }
                 try {
                     $output = executeMcpTool($db, $user, $toolName, $toolArgs);
+                    $encodedOutput = json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+                    if ($encodedOutput === false) {
+                        $encodedOutput = '{"ok":true}';
+                    }
                     return [
                         'jsonrpc' => '2.0',
                         'id' => $id,
@@ -1842,7 +2128,7 @@ function handleMcpJsonRpcRequest(PDO $db, array $user, array $req): ?array
                             'content' => [
                                 [
                                     'type' => 'text',
-                                    'text' => json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                                    'text' => $encodedOutput,
                                 ],
                             ],
                             'isError' => false,

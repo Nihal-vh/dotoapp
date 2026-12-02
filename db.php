@@ -51,6 +51,7 @@ class Database
         ];
 
         $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
+        $pdo->exec("SET SESSION innodb_lock_wait_timeout = 10");
         self::$activeDriver = 'mysql';
         self::ensureMysqlSchema($pdo);
         return $pdo;
