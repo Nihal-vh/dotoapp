@@ -70,8 +70,15 @@ class Database
             $hasWakeTime = $hasSleep && (bool)$pdo->query("SHOW COLUMNS FROM `sleep_logs` LIKE 'wake_time'")->fetchColumn();
             $hasProjectType = (bool)$pdo->query("SHOW COLUMNS FROM `projects` LIKE 'project_type'")->fetchColumn();
             $hasProjectScope = (bool)$pdo->query("SHOW COLUMNS FROM `projects` LIKE 'project_scope'")->fetchColumn();
-            if ($hasIdeas && $hasOAuth && $hasHabits && $hasSleep && $hasWakeTime && $hasProjectType && $hasProjectScope) {
+            $hasTopicPhase = (bool)$pdo->query("SHOW COLUMNS FROM `learning_topics` LIKE 'phase'")->fetchColumn();
+            if ($hasIdeas && $hasOAuth && $hasHabits && $hasSleep && $hasWakeTime && $hasProjectType && $hasProjectScope && $hasTopicPhase) {
                 return;
+            }
+            if (!$hasTopicPhase) {
+                $pdo->exec("ALTER TABLE `learning_topics` ADD COLUMN `phase` VARCHAR(100) DEFAULT NULL AFTER `learning_id`");
+                $pdo->exec("ALTER TABLE `learning_topics` ADD COLUMN `key_concepts` TEXT DEFAULT NULL AFTER `description`");
+                $pdo->exec("ALTER TABLE `learning_topics` ADD COLUMN `estimated_time` VARCHAR(40) DEFAULT NULL AFTER `key_concepts`");
+                $pdo->exec("ALTER TABLE `learning_topics` ADD COLUMN `is_milestone` TINYINT(1) NOT NULL DEFAULT 0 AFTER `estimated_time`");
             }
             if (!$hasProjectType) {
                 $pdo->exec("ALTER TABLE `projects` ADD COLUMN `project_type` VARCHAR(50) NOT NULL DEFAULT 'software' AFTER `category`");
@@ -258,6 +265,39 @@ class Database
         $sleepCols = $pdo->query("PRAGMA table_info(sleep_logs)")->fetchAll(PDO::FETCH_COLUMN, 1);
         if (!empty($sleepCols) && !in_array('wake_time', $sleepCols, true)) {
             $pdo->exec("ALTER TABLE sleep_logs ADD COLUMN wake_time TEXT DEFAULT NULL");
+        }
+        $topicCols = $pdo->query("PRAGMA table_info(learning_topics)")->fetchAll(PDO::FETCH_COLUMN, 1);
+        if (!empty($topicCols)) {
+            if (!in_array('phase', $topicCols, true)) {
+                $pdo->exec("ALTER TABLE learning_topics ADD COLUMN phase TEXT DEFAULT NULL");
+            }
+            if (!in_array('key_concepts', $topicCols, true)) {
+                $pdo->exec("ALTER TABLE learning_topics ADD COLUMN key_concepts TEXT DEFAULT NULL");
+            }
+            if (!in_array('estimated_time', $topicCols, true)) {
+                $pdo->exec("ALTER TABLE learning_topics ADD COLUMN estimated_time TEXT DEFAULT NULL");
+            }
+            if (!in_array('is_milestone', $topicCols, true)) {
+                $pdo->exec("ALTER TABLE learning_topics ADD COLUMN is_milestone INTEGER NOT NULL DEFAULT 0");
+            }
+            if (!in_array('order_index', $topicCols, true)) {
+                $pdo->exec("ALTER TABLE learning_topics ADD COLUMN order_index INTEGER NOT NULL DEFAULT 0");
+                if (in_array('sort_order', $topicCols, true)) {
+                    $pdo->exec("UPDATE learning_topics SET order_index = sort_order");
+                }
+            }
+            if (!in_array('updated_at', $topicCols, true)) {
+                $pdo->exec("ALTER TABLE learning_topics ADD COLUMN updated_at DATETIME DEFAULT NULL");
+            }
+        }
+        $resCols = $pdo->query("PRAGMA table_info(learning_resources)")->fetchAll(PDO::FETCH_COLUMN, 1);
+        if (!empty($resCols)) {
+            if (!in_array('order_index', $resCols, true)) {
+                $pdo->exec("ALTER TABLE learning_resources ADD COLUMN order_index INTEGER NOT NULL DEFAULT 0");
+            }
+            if (!in_array('updated_at', $resCols, true)) {
+                $pdo->exec("ALTER TABLE learning_resources ADD COLUMN updated_at DATETIME DEFAULT NULL");
+            }
         }
 
         self::$activeDriver = 'sqlite';

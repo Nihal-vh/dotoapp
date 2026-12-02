@@ -172,8 +172,8 @@ function exportUserWorkspace(PDO $db, string $userId): array
     $ideas = $fetchAll('SELECT * FROM ideas WHERE user_id = ? ORDER BY created_at ASC', [$userId]);
 
     $learningItems = $fetchAll('SELECT * FROM learning_items WHERE user_id = ? ORDER BY created_at ASC', [$userId]);
-    $learningTopics = $fetchAll('SELECT lt.* FROM learning_topics lt INNER JOIN learning_items li ON lt.learning_id = li.id WHERE li.user_id = ? ORDER BY lt.created_at ASC', [$userId]);
-    $learningResources = $fetchAll('SELECT lr.* FROM learning_resources lr INNER JOIN learning_topics lt ON lr.topic_id = lt.id INNER JOIN learning_items li ON lt.learning_id = li.id WHERE li.user_id = ? ORDER BY lr.created_at ASC', [$userId]);
+    $learningTopics = $fetchAll('SELECT lt.* FROM learning_topics lt INNER JOIN learning_items li ON lt.learning_id = li.id WHERE li.user_id = ? ORDER BY lt.order_index ASC, lt.created_at ASC', [$userId]);
+    $learningResources = $fetchAll('SELECT lr.* FROM learning_resources lr INNER JOIN learning_topics lt ON lr.topic_id = lt.id INNER JOIN learning_items li ON lt.learning_id = li.id WHERE li.user_id = ? ORDER BY lr.order_index ASC, lr.created_at ASC', [$userId]);
 
     $readingItems = $fetchAll('SELECT * FROM reading_items WHERE user_id = ? ORDER BY created_at ASC', [$userId]);
     $todos = $fetchAll('SELECT * FROM todos WHERE user_id = ? ORDER BY created_at ASC', [$userId]);
@@ -378,46 +378,36 @@ function restoreUserWorkspace(PDO $db, string $userId, array $payload): array
             ]);
         }
 
-        $insTopic = $isSqlite
-            ? $db->prepare('INSERT INTO learning_topics (id, learning_id, title, description, completed, completed_at, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-            : $db->prepare('INSERT INTO learning_topics (id, learning_id, title, description, completed, completed_at, order_index, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $insTopic = $db->prepare('INSERT INTO learning_topics (id, learning_id, phase, title, description, key_concepts, estimated_time, is_milestone, completed, completed_at, order_index, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
         foreach ($d['learning_topics'] ?? [] as $row) {
             if (empty($row['id']) || empty($learningIds[(string)($row['learning_id'] ?? '')])) continue;
             $topicIds[(string)$row['id']] = true;
-            $orderVal = (int)($row['sort_order'] ?? $row['order_index'] ?? 0);
-            if ($isSqlite) {
-                $insTopic->execute([
-                    (string)$row['id'], (string)$row['learning_id'], (string)$row['title'], $row['description'] ?? null,
-                    (int)($row['completed'] ?? 0), $row['completed_at'] ?? null, $orderVal,
-                    $row['created_at'] ?? $now,
-                ]);
-            } else {
-                $insTopic->execute([
-                    (string)$row['id'], (string)$row['learning_id'], (string)$row['title'], $row['description'] ?? null,
-                    (int)($row['completed'] ?? 0), $row['completed_at'] ?? null, $orderVal,
-                    $row['created_at'] ?? $now, $row['updated_at'] ?? $now,
-                ]);
-            }
+            $orderVal = (int)($row['order_index'] ?? $row['sort_order'] ?? 0);
+            $insTopic->execute([
+                (string)$row['id'],
+                (string)$row['learning_id'],
+                $row['phase'] ?? null,
+                (string)$row['title'],
+                $row['description'] ?? null,
+                $row['key_concepts'] ?? null,
+                $row['estimated_time'] ?? null,
+                (int)($row['is_milestone'] ?? 0),
+                (int)($row['completed'] ?? 0),
+                $row['completed_at'] ?? null,
+                $orderVal,
+                $row['created_at'] ?? $now,
+                $row['updated_at'] ?? ($row['created_at'] ?? $now),
+            ]);
         }
 
-        $insRes = $isSqlite
-            ? $db->prepare('INSERT INTO learning_resources (id, topic_id, title, type, url, completed, last_timestamp_seconds, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-            : $db->prepare('INSERT INTO learning_resources (id, topic_id, title, type, url, completed, last_timestamp_seconds, order_index, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $insRes = $db->prepare('INSERT INTO learning_resources (id, topic_id, title, type, url, completed, last_timestamp_seconds, order_index, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
         foreach ($d['learning_resources'] ?? [] as $row) {
             if (empty($row['id']) || empty($topicIds[(string)($row['topic_id'] ?? '')])) continue;
-            if ($isSqlite) {
-                $insRes->execute([
-                    (string)$row['id'], (string)$row['topic_id'], (string)$row['title'], (string)($row['type'] ?? 'video'),
-                    $row['url'] ?? null, (int)($row['completed'] ?? 0), (int)($row['last_timestamp_seconds'] ?? 0),
-                    $row['created_at'] ?? $now,
-                ]);
-            } else {
-                $insRes->execute([
-                    (string)$row['id'], (string)$row['topic_id'], (string)$row['title'], (string)($row['type'] ?? 'video'),
-                    $row['url'] ?? null, (int)($row['completed'] ?? 0), (int)($row['last_timestamp_seconds'] ?? 0),
-                    (int)($row['order_index'] ?? 0), $row['created_at'] ?? $now, $row['updated_at'] ?? $now,
-                ]);
-            }
+            $insRes->execute([
+                (string)$row['id'], (string)$row['topic_id'], (string)$row['title'], (string)($row['type'] ?? 'video'),
+                $row['url'] ?? null, (int)($row['completed'] ?? 0), (int)($row['last_timestamp_seconds'] ?? 0),
+                (int)($row['order_index'] ?? 0), $row['created_at'] ?? $now, $row['updated_at'] ?? ($row['created_at'] ?? $now),
+            ]);
         }
 
         // 9. Reading Items

@@ -324,10 +324,35 @@ try {
             }
             $description = !empty($_POST['description']) ? trim($_POST['description']) : null;
             $category = !empty($_POST['category']) ? trim($_POST['category']) : null;
+            $status = in_array($_POST['status'] ?? '', ['not_started', 'in_progress', 'completed', 'paused', 'archived'], true) ? $_POST['status'] : 'in_progress';
 
             $lId = Database::uuid();
-            $stmt = $db->prepare('INSERT INTO learning_items (id, user_id, title, description, category, status) VALUES (?, ?, ?, ?, ?, "in_progress")');
-            $stmt->execute([$lId, $userId, $title, $description, $category]);
+            $stmt = $db->prepare('INSERT INTO learning_items (id, user_id, title, description, category, status) VALUES (?, ?, ?, ?, ?, ?)');
+            $stmt->execute([$lId, $userId, $title, $description, $category, $status]);
+
+            // Optional quick multi-line starter steps ("Phase :: Topic" or plain "Topic title")
+            $starterStepsRaw = trim($_POST['starter_steps'] ?? '');
+            if ($starterStepsRaw !== '') {
+                $lines = preg_split('/\r\n|\r|\n/', $starterStepsRaw) ?: [];
+                $insTopic = $db->prepare('INSERT INTO learning_topics (id, learning_id, phase, title, completed, order_index) VALUES (?, ?, ?, ?, 0, ?)');
+                $idx = 1;
+                foreach ($lines as $line) {
+                    $line = trim(ltrim($line, "-*0123456789.) \t"));
+                    if ($line === '') {
+                        continue;
+                    }
+                    $stepPhase = null;
+                    $stepTitle = $line;
+                    if (str_contains($line, '::')) {
+                        [$pPart, $tPart] = explode('::', $line, 2);
+                        if (trim($pPart) !== '' && trim($tPart) !== '') {
+                            $stepPhase = trim($pPart);
+                            $stepTitle = trim($tPart);
+                        }
+                    }
+                    $insTopic->execute([Database::uuid(), $lId, $stepPhase, $stepTitle, $idx++]);
+                }
+            }
 
             $redirectTo = "learning-detail.php?id=" . urlencode($lId);
             respond(true, 'Learning roadmap created.');
@@ -341,10 +366,16 @@ try {
                 respond(false, 'Title cannot be empty.');
             }
             $description = !empty($_POST['description']) ? trim($_POST['description']) : null;
-            $status = in_array($_POST['status'] ?? '', ['not_started', 'in_progress', 'completed', 'archived'], true) ? $_POST['status'] : 'in_progress';
+            $category = array_key_exists('category', $_POST) ? (trim($_POST['category']) ?: null) : null;
+            $status = in_array($_POST['status'] ?? '', ['not_started', 'in_progress', 'completed', 'paused', 'archived'], true) ? $_POST['status'] : 'in_progress';
 
-            $stmt = $db->prepare('UPDATE learning_items SET title = ?, description = ?, status = ? WHERE id = ? AND user_id = ?');
-            $stmt->execute([$title, $description, $status, $id, $userId]);
+            if (array_key_exists('category', $_POST)) {
+                $stmt = $db->prepare('UPDATE learning_items SET title = ?, description = ?, category = ?, status = ?, updated_at = ? WHERE id = ? AND user_id = ?');
+                $stmt->execute([$title, $description, $category, $status, date('Y-m-d H:i:s'), $id, $userId]);
+            } else {
+                $stmt = $db->prepare('UPDATE learning_items SET title = ?, description = ?, status = ?, updated_at = ? WHERE id = ? AND user_id = ?');
+                $stmt->execute([$title, $description, $status, date('Y-m-d H:i:s'), $id, $userId]);
+            }
             respond(true, 'Roadmap updated.');
             break;
         }
@@ -364,13 +395,107 @@ try {
             if (empty($learningId) || empty($title)) {
                 respond(false, 'Topic title is required.');
             }
+            $own = $db->prepare('SELECT id FROM learning_items WHERE id = ? AND user_id = ? LIMIT 1');
+            $own->execute([$learningId, $userId]);
+            if (!$own->fetch()) {
+                respond(false, 'Learning roadmap not found.');
+            }
+
+            $phase = !empty($_POST['phase']) ? trim($_POST['phase']) : null;
             $description = !empty($_POST['description']) ? trim($_POST['description']) : null;
+            $keyConcepts = !empty($_POST['key_concepts']) ? trim($_POST['key_concepts']) : null;
+            $estimatedTime = !empty($_POST['estimated_time']) ? trim($_POST['estimated_time']) : null;
+            $isMilestone = !empty($_POST['is_milestone']) ? 1 : 0;
+
+            if (isset($_POST['order_index']) && $_POST['order_index'] !== '') {
+                $orderIndex = (int)$_POST['order_index'];
+            } else {
+                $maxStmt = $db->prepare('SELECT COALESCE(MAX(order_index), 0) FROM learning_topics WHERE learning_id = ?');
+                $maxStmt->execute([$learningId]);
+                $orderIndex = ((int)$maxStmt->fetchColumn()) + 1;
+            }
 
             $tId = Database::uuid();
-            $stmt = $db->prepare('INSERT INTO learning_topics (id, learning_id, title, description, completed) VALUES (?, ?, ?, ?, 0)');
-            $stmt->execute([$tId, $learningId, $title, $description]);
+            $stmt = $db->prepare('INSERT INTO learning_topics (id, learning_id, phase, title, description, key_concepts, estimated_time, is_milestone, completed, order_index) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)');
+            $stmt->execute([$tId, $learningId, $phase, $title, $description, $keyConcepts, $estimatedTime, $isMilestone, $orderIndex]);
+            $db->prepare('UPDATE learning_items SET updated_at = ? WHERE id = ? AND user_id = ?')->execute([date('Y-m-d H:i:s'), $learningId, $userId]);
 
-            respond(true, 'Topic added.');
+            respond(true, 'Step topic added.');
+            break;
+        }
+
+        case 'update_topic': {
+            $id = $_POST['id'] ?? '';
+            $title = trim($_POST['title'] ?? '');
+            if (empty($id) || empty($title)) {
+                respond(false, 'Topic title is required.');
+            }
+            $own = $db->prepare('SELECT lt.id, lt.learning_id FROM learning_topics lt INNER JOIN learning_items li ON lt.learning_id = li.id WHERE lt.id = ? AND li.user_id = ? LIMIT 1');
+            $own->execute([$id, $userId]);
+            $topicRow = $own->fetch();
+            if (!$topicRow) {
+                respond(false, 'Topic not found.');
+            }
+
+            $phase = !empty($_POST['phase']) ? trim($_POST['phase']) : null;
+            $description = !empty($_POST['description']) ? trim($_POST['description']) : null;
+            $keyConcepts = !empty($_POST['key_concepts']) ? trim($_POST['key_concepts']) : null;
+            $estimatedTime = !empty($_POST['estimated_time']) ? trim($_POST['estimated_time']) : null;
+            $isMilestone = !empty($_POST['is_milestone']) ? 1 : 0;
+            $orderIndex = isset($_POST['order_index']) && $_POST['order_index'] !== '' ? (int)$_POST['order_index'] : 0;
+
+            $stmt = $db->prepare('UPDATE learning_topics SET phase = ?, title = ?, description = ?, key_concepts = ?, estimated_time = ?, is_milestone = ?, order_index = ?, updated_at = ? WHERE id = ?');
+            $stmt->execute([$phase, $title, $description, $keyConcepts, $estimatedTime, $isMilestone, $orderIndex, date('Y-m-d H:i:s'), $id]);
+            $db->prepare('UPDATE learning_items SET updated_at = ? WHERE id = ? AND user_id = ?')->execute([date('Y-m-d H:i:s'), $topicRow['learning_id'], $userId]);
+
+            respond(true, 'Step topic updated.');
+            break;
+        }
+
+        case 'move_topic': {
+            $id = $_POST['id'] ?? '';
+            $direction = ($_POST['direction'] ?? 'up') === 'down' ? 'down' : 'up';
+            $own = $db->prepare('SELECT lt.id, lt.learning_id FROM learning_topics lt INNER JOIN learning_items li ON lt.learning_id = li.id WHERE lt.id = ? AND li.user_id = ? LIMIT 1');
+            $own->execute([$id, $userId]);
+            $topicRow = $own->fetch();
+            if (!$topicRow) {
+                respond(false, 'Topic not found.');
+            }
+
+            $allStmt = $db->prepare('SELECT id FROM learning_topics WHERE learning_id = ? ORDER BY order_index ASC, created_at ASC');
+            $allStmt->execute([$topicRow['learning_id']]);
+            $ids = $allStmt->fetchAll(PDO::FETCH_COLUMN);
+
+            $pos = array_search($id, $ids, true);
+            if ($pos !== false) {
+                $swapWith = $direction === 'up' ? $pos - 1 : $pos + 1;
+                if ($swapWith >= 0 && $swapWith < count($ids)) {
+                    $tmp = $ids[$pos];
+                    $ids[$pos] = $ids[$swapWith];
+                    $ids[$swapWith] = $tmp;
+                    $upd = $db->prepare('UPDATE learning_topics SET order_index = ?, updated_at = ? WHERE id = ?');
+                    $tsNow = date('Y-m-d H:i:s');
+                    foreach ($ids as $idx => $tidItem) {
+                        $upd->execute([$idx + 1, $tsNow, $tidItem]);
+                    }
+                    $db->prepare('UPDATE learning_items SET updated_at = ? WHERE id = ?')->execute([$tsNow, $topicRow['learning_id']]);
+                }
+            }
+            respond(true, 'Roadmap order updated.');
+            break;
+        }
+
+        case 'delete_topic': {
+            $id = $_POST['id'] ?? '';
+            $own = $db->prepare('SELECT lt.id, lt.learning_id FROM learning_topics lt INNER JOIN learning_items li ON lt.learning_id = li.id WHERE lt.id = ? AND li.user_id = ? LIMIT 1');
+            $own->execute([$id, $userId]);
+            $topicRow = $own->fetch();
+            if (!$topicRow) {
+                respond(false, 'Topic not found.');
+            }
+            $db->prepare('DELETE FROM learning_topics WHERE id = ?')->execute([$id]);
+            $db->prepare('UPDATE learning_items SET updated_at = ? WHERE id = ?')->execute([date('Y-m-d H:i:s'), $topicRow['learning_id']]);
+            respond(true, 'Topic deleted.');
             break;
         }
 
@@ -379,8 +504,8 @@ try {
             $completed = !empty($_POST['completed']) ? 1 : 0;
             $completedAt = $completed ? date('Y-m-d H:i:s') : null;
 
-            $stmt = $db->prepare('UPDATE learning_topics SET completed = ?, completed_at = ? WHERE id = ? AND learning_id IN (SELECT id FROM learning_items WHERE user_id = ?)');
-            $stmt->execute([$completed, $completedAt, $id, $userId]);
+            $stmt = $db->prepare('UPDATE learning_topics SET completed = ?, completed_at = ?, updated_at = ? WHERE id = ? AND learning_id IN (SELECT id FROM learning_items WHERE user_id = ?)');
+            $stmt->execute([$completed, $completedAt, date('Y-m-d H:i:s'), $id, $userId]);
 
             respond(true, 'Topic updated.');
             break;
@@ -392,12 +517,23 @@ try {
             if (empty($topicId) || empty($title)) {
                 respond(false, 'Resource title is required.');
             }
-            $type = in_array($_POST['type'] ?? '', ['video', 'article', 'book', 'course', 'documentation'], true) ? $_POST['type'] : 'video';
+            $own = $db->prepare('SELECT lt.id, lt.learning_id FROM learning_topics lt INNER JOIN learning_items li ON lt.learning_id = li.id WHERE lt.id = ? AND li.user_id = ? LIMIT 1');
+            $own->execute([$topicId, $userId]);
+            $topicRow = $own->fetch();
+            if (!$topicRow) {
+                respond(false, 'Topic not found.');
+            }
+
+            $type = in_array($_POST['type'] ?? '', ['video', 'article', 'book', 'course', 'documentation', 'project'], true) ? $_POST['type'] : 'video';
             $url = !empty($_POST['url']) ? trim($_POST['url']) : null;
+            $maxStmt = $db->prepare('SELECT COALESCE(MAX(order_index), 0) FROM learning_resources WHERE topic_id = ?');
+            $maxStmt->execute([$topicId]);
+            $orderIndex = ((int)$maxStmt->fetchColumn()) + 1;
 
             $rId = Database::uuid();
-            $stmt = $db->prepare('INSERT INTO learning_resources (id, topic_id, title, type, url, completed) VALUES (?, ?, ?, ?, ?, 0)');
-            $stmt->execute([$rId, $topicId, $title, $type, $url]);
+            $stmt = $db->prepare('INSERT INTO learning_resources (id, topic_id, title, type, url, completed, order_index) VALUES (?, ?, ?, ?, ?, 0, ?)');
+            $stmt->execute([$rId, $topicId, $title, $type, $url, $orderIndex]);
+            $db->prepare('UPDATE learning_items SET updated_at = ? WHERE id = ?')->execute([date('Y-m-d H:i:s'), $topicRow['learning_id']]);
 
             respond(true, 'Resource added.');
             break;
@@ -405,13 +541,20 @@ try {
 
         case 'update_resource_progress': {
             $id = $_POST['id'] ?? '';
-            $timestamp = !empty($_POST['last_timestamp_seconds']) ? (int)$_POST['last_timestamp_seconds'] : 0;
+            $timestamp = !empty($_POST['last_timestamp_seconds']) ? max(0, (int)$_POST['last_timestamp_seconds']) : 0;
             $completed = !empty($_POST['completed']) ? 1 : 0;
 
-            $stmt = $db->prepare('UPDATE learning_resources SET last_timestamp_seconds = ?, completed = ? WHERE id = ? AND topic_id IN (SELECT t.id FROM learning_topics t INNER JOIN learning_items l ON t.learning_id = l.id WHERE l.user_id = ?)');
-            $stmt->execute([$timestamp, $completed, $id, $userId]);
+            $stmt = $db->prepare('UPDATE learning_resources SET last_timestamp_seconds = ?, completed = ?, updated_at = ? WHERE id = ? AND topic_id IN (SELECT t.id FROM learning_topics t INNER JOIN learning_items l ON t.learning_id = l.id WHERE l.user_id = ?)');
+            $stmt->execute([$timestamp, $completed, date('Y-m-d H:i:s'), $id, $userId]);
 
             respond(true, 'Resource progress saved.');
+            break;
+        }
+
+        case 'delete_resource': {
+            $id = $_POST['id'] ?? '';
+            $db->prepare('DELETE FROM learning_resources WHERE id = ? AND topic_id IN (SELECT t.id FROM learning_topics t INNER JOIN learning_items l ON t.learning_id = l.id WHERE l.user_id = ?)')->execute([$id, $userId]);
+            respond(true, 'Resource deleted.');
             break;
         }
 

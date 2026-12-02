@@ -89,12 +89,17 @@ CREATE INDEX IF NOT EXISTS idx_learning_user ON learning_items (user_id, status)
 CREATE TABLE IF NOT EXISTS learning_topics (
   id TEXT PRIMARY KEY NOT NULL,
   learning_id TEXT NOT NULL,
+  phase TEXT DEFAULT NULL,
   title TEXT NOT NULL,
   description TEXT DEFAULT NULL,
+  key_concepts TEXT DEFAULT NULL,
+  estimated_time TEXT DEFAULT NULL,
+  is_milestone INTEGER NOT NULL DEFAULT 0,
   completed INTEGER NOT NULL DEFAULT 0,
   completed_at DATETIME DEFAULT NULL,
-  sort_order INTEGER NOT NULL DEFAULT 0,
+  order_index INTEGER NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (learning_id) REFERENCES learning_items (id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_topics_learning ON learning_topics (learning_id);
@@ -107,7 +112,9 @@ CREATE TABLE IF NOT EXISTS learning_resources (
   url TEXT DEFAULT NULL,
   last_timestamp_seconds INTEGER NOT NULL DEFAULT 0,
   completed INTEGER NOT NULL DEFAULT 0,
+  order_index INTEGER NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (topic_id) REFERENCES learning_topics (id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_resources_topic ON learning_resources (topic_id);

@@ -120,8 +120,12 @@ CREATE TABLE `learning_items` (
 CREATE TABLE `learning_topics` (
   `id` VARCHAR(36) NOT NULL,
   `learning_id` VARCHAR(36) NOT NULL,
+  `phase` VARCHAR(100) DEFAULT NULL,
   `title` VARCHAR(191) NOT NULL,
   `description` TEXT DEFAULT NULL,
+  `key_concepts` TEXT DEFAULT NULL,
+  `estimated_time` VARCHAR(40) DEFAULT NULL,
+  `is_milestone` TINYINT(1) NOT NULL DEFAULT 0,
   `completed` TINYINT(1) NOT NULL DEFAULT 0,
   `completed_at` DATETIME DEFAULT NULL,
   `order_index` INT NOT NULL DEFAULT 0,

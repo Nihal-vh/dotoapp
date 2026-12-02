@@ -385,23 +385,194 @@ function getMcpToolsCatalog(): array
         ],
         [
             'name' => 'list_learning',
-            'description' => 'List learning roadmaps along with their topics and resources.',
+            'description' => 'List learning roadmaps along with their ordered step-by-step topics, phases, key concepts, resources, and progress metrics.',
             'inputSchema' => [
                 'type' => 'object',
                 'properties' => [
-                    'status' => ['type' => 'string', 'enum' => ['all', 'in_progress', 'completed', 'paused']],
+                    'status' => ['type' => 'string', 'enum' => ['all', 'not_started', 'in_progress', 'completed', 'paused', 'archived']],
                 ],
             ],
         ],
         [
+            'name' => 'get_learning_roadmap',
+            'description' => 'Get a single learning roadmap with all ordered step-by-step topics, phases, milestones, key concepts, estimated times, resources, and current next step.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string', 'description' => 'Learning roadmap ID'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'create_learning_roadmap',
+            'description' => 'Create a new step-by-step learning roadmap, optionally including ordered phases/topics, key concepts, milestones, estimated times, and starter resources in one call.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'title' => ['type' => 'string', 'description' => 'Roadmap title (e.g. Distributed Systems in Go)'],
+                    'category' => ['type' => 'string', 'description' => 'Domain or category (e.g. Backend Engineering, Embedded Systems)'],
+                    'description' => ['type' => 'string', 'description' => 'Overall learning objective and scope'],
+                    'status' => ['type' => 'string', 'enum' => ['not_started', 'in_progress', 'completed', 'paused', 'archived']],
+                    'topics' => [
+                        'type' => 'array',
+                        'description' => 'Optional ordered list of step-by-step learning topics/modules',
+                        'items' => [
+                            'type' => 'object',
+                            'properties' => [
+                                'phase' => ['type' => 'string', 'description' => 'Phase/stage name (e.g. Phase 1: Foundations)'],
+                                'title' => ['type' => 'string', 'description' => 'Step/topic title'],
+                                'description' => ['type' => 'string', 'description' => 'What to learn or build in this step'],
+                                'key_concepts' => ['type' => 'string', 'description' => 'Newline- or comma-separated subtopics/checklist items'],
+                                'estimated_time' => ['type' => 'string', 'description' => 'Optional time estimate (e.g. 2h, 3 days, 1 week)'],
+                                'is_milestone' => ['type' => 'boolean', 'description' => 'True if this step is a major checkpoint/project'],
+                                'order_index' => ['type' => 'integer', 'description' => '1-based or 0-based order position'],
+                                'resources' => [
+                                    'type' => 'array',
+                                    'items' => [
+                                        'type' => 'object',
+                                        'properties' => [
+                                            'title' => ['type' => 'string'],
+                                            'type' => ['type' => 'string', 'enum' => ['video', 'article', 'book', 'course', 'documentation', 'project']],
+                                            'url' => ['type' => 'string'],
+                                        ],
+                                        'required' => ['title'],
+                                    ],
+                                ],
+                            ],
+                            'required' => ['title'],
+                        ],
+                    ],
+                ],
+                'required' => ['title'],
+            ],
+        ],
+        [
+            'name' => 'update_learning_roadmap',
+            'description' => 'Update a learning roadmap\'s title, description, category, or status.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string', 'description' => 'Learning roadmap ID'],
+                    'title' => ['type' => 'string'],
+                    'description' => ['type' => 'string'],
+                    'category' => ['type' => 'string'],
+                    'status' => ['type' => 'string', 'enum' => ['not_started', 'in_progress', 'completed', 'paused', 'archived']],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'delete_learning_roadmap',
+            'description' => 'Delete a learning roadmap and all of its topics and resources.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string', 'description' => 'Learning roadmap ID'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'add_learning_topic',
+            'description' => 'Add a step-by-step topic/module (and optional starter resources) to an existing learning roadmap.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'learning_id' => ['type' => 'string', 'description' => 'Target learning roadmap ID'],
+                    'title' => ['type' => 'string', 'description' => 'Step/topic title'],
+                    'phase' => ['type' => 'string', 'description' => 'Phase/stage label (e.g. Phase 2: Concurrency)'],
+                    'description' => ['type' => 'string', 'description' => 'Detailed notes or learning goal for this step'],
+                    'key_concepts' => ['type' => 'string', 'description' => 'Newline- or comma-separated key subtopics to master'],
+                    'estimated_time' => ['type' => 'string', 'description' => 'Estimated duration (e.g. 2h, 4 days)'],
+                    'is_milestone' => ['type' => 'boolean', 'description' => 'Mark as a milestone project/checkpoint'],
+                    'order_index' => ['type' => 'integer', 'description' => 'Optional sort position (defaults to appending at the end)'],
+                    'resources' => [
+                        'type' => 'array',
+                        'description' => 'Optional resources to attach to this step',
+                        'items' => [
+                            'type' => 'object',
+                            'properties' => [
+                                'title' => ['type' => 'string'],
+                                'type' => ['type' => 'string', 'enum' => ['video', 'article', 'book', 'course', 'documentation', 'project']],
+                                'url' => ['type' => 'string'],
+                            ],
+                            'required' => ['title'],
+                        ],
+                    ],
+                ],
+                'required' => ['learning_id', 'title'],
+            ],
+        ],
+        [
+            'name' => 'update_learning_topic',
+            'description' => 'Update a learning topic/step: mark completed/incomplete, edit title/phase/notes/key_concepts/estimated_time/milestone flag, or change order_index.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string', 'description' => 'Learning topic ID'],
+                    'title' => ['type' => 'string'],
+                    'phase' => ['type' => 'string'],
+                    'description' => ['type' => 'string'],
+                    'key_concepts' => ['type' => 'string'],
+                    'estimated_time' => ['type' => 'string'],
+                    'is_milestone' => ['type' => 'boolean'],
+                    'order_index' => ['type' => 'integer'],
+                    'completed' => ['type' => 'boolean'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'delete_learning_topic',
+            'description' => 'Delete a topic/step (and its attached resources) from a learning roadmap.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string', 'description' => 'Learning topic ID'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'add_learning_resource',
+            'description' => 'Attach a study resource (video, course, article, docs, book, or project) to a learning topic.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'topic_id' => ['type' => 'string', 'description' => 'Target learning topic ID'],
+                    'title' => ['type' => 'string'],
+                    'type' => ['type' => 'string', 'enum' => ['video', 'article', 'book', 'course', 'documentation', 'project']],
+                    'url' => ['type' => 'string'],
+                    'order_index' => ['type' => 'integer'],
+                ],
+                'required' => ['topic_id', 'title'],
+            ],
+        ],
+        [
             'name' => 'update_learning_resource',
-            'description' => 'Update a learning resource\'s completion status or video timestamp (seconds).',
+            'description' => 'Update a learning resource\'s completion status, video timestamp (seconds), title, type, URL, or order_index.',
             'inputSchema' => [
                 'type' => 'object',
                 'properties' => [
                     'id' => ['type' => 'string', 'description' => 'Learning resource ID'],
+                    'title' => ['type' => 'string'],
+                    'type' => ['type' => 'string', 'enum' => ['video', 'article', 'book', 'course', 'documentation', 'project']],
+                    'url' => ['type' => 'string'],
                     'completed' => ['type' => 'boolean'],
                     'last_timestamp_seconds' => ['type' => 'integer'],
+                    'order_index' => ['type' => 'integer'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'delete_learning_resource',
+            'description' => 'Delete a resource from a learning topic.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string', 'description' => 'Learning resource ID'],
                 ],
                 'required' => ['id'],
             ],
@@ -482,6 +653,108 @@ function getMcpToolsCatalog(): array
     ];
 }
 
+/**
+ * Normalize key_concepts from array or string into clean newline-delimited bullets.
+ */
+function mcpNormalizeKeyConcepts(mixed $raw): ?string
+{
+    if (is_array($raw)) {
+        $lines = array_values(array_filter(array_map(fn($v) => trim((string)$v), $raw), fn($v) => $v !== ''));
+        return $lines ? implode("\n", $lines) : null;
+    }
+    $str = trim((string)$raw);
+    return $str !== '' ? $str : null;
+}
+
+/**
+ * Insert a learning topic and any optional starter resources in one helper.
+ */
+function mcpInsertLearningTopic(PDO $db, string $learningId, array $input, int $orderIndex, string $now): string
+{
+    $tid = Database::uuid();
+    $phase = !empty($input['phase']) ? trim((string)$input['phase']) : null;
+    $title = trim((string)($input['title'] ?? ''));
+    $description = !empty($input['description']) ? trim((string)$input['description']) : null;
+    $keyConcepts = array_key_exists('key_concepts', $input) ? mcpNormalizeKeyConcepts($input['key_concepts']) : null;
+    $estimatedTime = !empty($input['estimated_time']) ? trim((string)$input['estimated_time']) : null;
+    $isMilestone = !empty($input['is_milestone']) ? 1 : 0;
+
+    $db->prepare('INSERT INTO learning_topics (id, learning_id, phase, title, description, key_concepts, estimated_time, is_milestone, completed, order_index, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)')
+       ->execute([$tid, $learningId, $phase, $title, $description, $keyConcepts, $estimatedTime, $isMilestone, $orderIndex, $now, $now]);
+
+    if (!empty($input['resources']) && is_array($input['resources'])) {
+        $allowedTypes = ['video', 'article', 'book', 'course', 'documentation', 'project'];
+        $resIdx = 1;
+        foreach ($input['resources'] as $resInput) {
+            if (!is_array($resInput) || empty(trim((string)($resInput['title'] ?? '')))) {
+                continue;
+            }
+            $rTitle = trim((string)$resInput['title']);
+            $rType = in_array($resInput['type'] ?? '', $allowedTypes, true) ? (string)$resInput['type'] : 'video';
+            $rUrl = !empty($resInput['url']) ? trim((string)$resInput['url']) : null;
+            $rOrder = isset($resInput['order_index']) ? (int)$resInput['order_index'] : $resIdx;
+            $db->prepare('INSERT INTO learning_resources (id, topic_id, title, type, url, completed, last_timestamp_seconds, order_index, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?)')
+               ->execute([Database::uuid(), $tid, $rTitle, $rType, $rUrl, $rOrder, $now, $now]);
+            $resIdx++;
+        }
+    }
+
+    return $tid;
+}
+
+/**
+ * Hydrate a learning roadmap with ordered topics, resources, and step progress.
+ */
+function mcpHydrateLearningRoadmap(PDO $db, array $item): array
+{
+    $tStmt = $db->prepare('SELECT * FROM learning_topics WHERE learning_id = ? ORDER BY order_index ASC, created_at ASC');
+    $tStmt->execute([$item['id']]);
+    $topics = $tStmt->fetchAll();
+
+    $totalTopics = count($topics);
+    $completedTopics = 0;
+    $totalResources = 0;
+    $completedResources = 0;
+    $currentTopic = null;
+
+    foreach ($topics as $idx => &$topic) {
+        $topic['step_number'] = $idx + 1;
+        $topic['is_milestone'] = (int)($topic['is_milestone'] ?? 0) === 1;
+        $topic['completed'] = (int)($topic['completed'] ?? 0) === 1;
+        if ($topic['completed']) {
+            $completedTopics++;
+        } elseif ($currentTopic === null) {
+            $currentTopic = ['id' => $topic['id'], 'title' => $topic['title'], 'phase' => $topic['phase'] ?? null, 'step_number' => $idx + 1];
+        }
+
+        $rStmt = $db->prepare('SELECT * FROM learning_resources WHERE topic_id = ? ORDER BY order_index ASC, created_at ASC');
+        $rStmt->execute([$topic['id']]);
+        $resources = $rStmt->fetchAll();
+        foreach ($resources as &$res) {
+            $res['completed'] = (int)($res['completed'] ?? 0) === 1;
+            $totalResources++;
+            if ($res['completed']) {
+                $completedResources++;
+            }
+        }
+        unset($res);
+        $topic['resources'] = $resources;
+    }
+    unset($topic);
+
+    $item['topics'] = $topics;
+    $item['progress'] = [
+        'total_topics' => $totalTopics,
+        'completed_topics' => $completedTopics,
+        'completion_percent' => $totalTopics > 0 ? (int)round(($completedTopics / $totalTopics) * 100) : 0,
+        'total_resources' => $totalResources,
+        'completed_resources' => $completedResources,
+        'current_topic' => $currentTopic,
+    ];
+
+    return $item;
+}
+
 function executeMcpTool(PDO $db, array $user, string $name, array $args): array
 {
     $userId = (string)$user['id'];
@@ -519,7 +792,17 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
             $readings = $db->prepare('SELECT id, title, author, status, current_page, total_pages, next_reading_goal FROM reading_items WHERE user_id = ? AND status = "reading" ORDER BY updated_at DESC LIMIT 5');
             $readings->execute([$userId]);
 
-            $learning = $db->prepare('SELECT id, title, category, status FROM learning_items WHERE user_id = ? AND status = "in_progress" ORDER BY updated_at DESC LIMIT 5');
+            $learning = $db->prepare('
+                SELECT l.id, l.title, l.category, l.status,
+                       (SELECT COUNT(*) FROM learning_topics t WHERE t.learning_id = l.id) as total_topics,
+                       (SELECT COUNT(*) FROM learning_topics t WHERE t.learning_id = l.id AND t.completed = 1) as completed_topics,
+                       (SELECT t.title FROM learning_topics t WHERE t.learning_id = l.id AND t.completed = 0 ORDER BY t.order_index ASC, t.created_at ASC LIMIT 1) as current_topic_title,
+                       (SELECT t.phase FROM learning_topics t WHERE t.learning_id = l.id AND t.completed = 0 ORDER BY t.order_index ASC, t.created_at ASC LIMIT 1) as current_topic_phase
+                FROM learning_items l
+                WHERE l.user_id = ? AND l.status = "in_progress"
+                ORDER BY l.updated_at DESC
+                LIMIT 5
+            ');
             $learning->execute([$userId]);
 
             $habits = $db->prepare('SELECT h.id, h.title, h.target_time, h.category, l.status as today_status, l.miss_reason as today_miss_reason FROM habits h LEFT JOIN habit_logs l ON l.habit_id = h.id AND l.log_date = ? WHERE h.user_id = ? AND h.is_active = 1 ORDER BY h.created_at ASC');
@@ -565,6 +848,12 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
             $readings = $db->prepare('SELECT id, title, author, status, current_page, total_pages FROM reading_items WHERE user_id = ? AND (title LIKE ? OR author LIKE ?) LIMIT 15');
             $readings->execute([$userId, $like, $like]);
 
+            $roadmaps = $db->prepare('SELECT id, title, category, status, description FROM learning_items WHERE user_id = ? AND (title LIKE ? OR category LIKE ? OR description LIKE ?) LIMIT 15');
+            $roadmaps->execute([$userId, $like, $like, $like]);
+
+            $learningTopics = $db->prepare('SELECT lt.id, lt.learning_id, lt.phase, lt.title, lt.completed, lt.estimated_time, li.title as roadmap_title FROM learning_topics lt INNER JOIN learning_items li ON lt.learning_id = li.id WHERE li.user_id = ? AND (lt.title LIKE ? OR lt.phase LIKE ? OR lt.key_concepts LIKE ? OR lt.description LIKE ?) ORDER BY lt.order_index ASC LIMIT 20');
+            $learningTopics->execute([$userId, $like, $like, $like, $like]);
+
             return [
                 'query' => $q,
                 'tasks' => $tasks->fetchAll(),
@@ -573,6 +862,8 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
                 'goals' => $goals->fetchAll(),
                 'ideas' => $ideas->fetchAll(),
                 'readings' => $readings->fetchAll(),
+                'learning_roadmaps' => $roadmaps->fetchAll(),
+                'learning_topics' => $learningTopics->fetchAll(),
             ];
         }
 
@@ -1139,37 +1430,215 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
             $items = $stmt->fetchAll();
 
             foreach ($items as &$item) {
-                $tStmt = $db->prepare('SELECT * FROM learning_topics WHERE learning_id = ? ORDER BY created_at ASC');
-                $tStmt->execute([$item['id']]);
-                $topics = $tStmt->fetchAll();
-                foreach ($topics as &$topic) {
-                    $rStmt = $db->prepare('SELECT * FROM learning_resources WHERE topic_id = ? ORDER BY created_at ASC');
-                    $rStmt->execute([$topic['id']]);
-                    $topic['resources'] = $rStmt->fetchAll();
-                }
-                unset($topic);
-                $item['topics'] = $topics;
+                $item = mcpHydrateLearningRoadmap($db, $item);
             }
             unset($item);
 
             return ['learning_items' => $items];
         }
 
+        case 'get_learning_roadmap': {
+            $id = trim((string)($args['id'] ?? ''));
+            if ($id === '') throw new InvalidArgumentException('id is required.');
+            $stmt = $db->prepare('SELECT * FROM learning_items WHERE id = ? AND user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $item = $stmt->fetch();
+            if (!$item) throw new InvalidArgumentException('Learning roadmap not found.');
+
+            return ['roadmap' => mcpHydrateLearningRoadmap($db, $item)];
+        }
+
+        case 'create_learning_roadmap': {
+            $title = trim((string)($args['title'] ?? ''));
+            if ($title === '') throw new InvalidArgumentException('title is required.');
+            $category = !empty($args['category']) ? trim((string)$args['category']) : null;
+            $description = !empty($args['description']) ? trim((string)$args['description']) : null;
+            $status = in_array($args['status'] ?? '', ['not_started', 'in_progress', 'completed', 'paused', 'archived'], true) ? (string)$args['status'] : 'in_progress';
+
+            $lid = Database::uuid();
+            $db->prepare('INSERT INTO learning_items (id, user_id, title, description, category, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$lid, $userId, $title, $description, $category, $status, $now, $now]);
+
+            if (!empty($args['topics']) && is_array($args['topics'])) {
+                $stepIdx = 1;
+                foreach ($args['topics'] as $tInput) {
+                    if (!is_array($tInput) || empty(trim((string)($tInput['title'] ?? '')))) {
+                        continue;
+                    }
+                    $orderIndex = isset($tInput['order_index']) ? (int)$tInput['order_index'] : $stepIdx;
+                    mcpInsertLearningTopic($db, $lid, $tInput, $orderIndex, $now);
+                    $stepIdx = max($stepIdx + 1, $orderIndex + 1);
+                }
+            }
+
+            $stmt = $db->prepare('SELECT * FROM learning_items WHERE id = ?');
+            $stmt->execute([$lid]);
+            return ['created' => mcpHydrateLearningRoadmap($db, $stmt->fetch())];
+        }
+
+        case 'update_learning_roadmap': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('SELECT * FROM learning_items WHERE id = ? AND user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $existing = $stmt->fetch();
+            if (!$existing) throw new InvalidArgumentException('Learning roadmap not found.');
+
+            $title = array_key_exists('title', $args) ? trim((string)$args['title']) : $existing['title'];
+            if ($title === '') throw new InvalidArgumentException('title cannot be empty.');
+            $description = array_key_exists('description', $args) ? (trim((string)$args['description']) ?: null) : $existing['description'];
+            $category = array_key_exists('category', $args) ? (trim((string)$args['category']) ?: null) : $existing['category'];
+            $status = in_array($args['status'] ?? '', ['not_started', 'in_progress', 'completed', 'paused', 'archived'], true) ? (string)$args['status'] : $existing['status'];
+
+            $db->prepare('UPDATE learning_items SET title = ?, description = ?, category = ?, status = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$title, $description, $category, $status, $now, $id, $userId]);
+
+            $stmt->execute([$id, $userId]);
+            return ['updated' => mcpHydrateLearningRoadmap($db, $stmt->fetch())];
+        }
+
+        case 'delete_learning_roadmap': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('SELECT id FROM learning_items WHERE id = ? AND user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            if (!$stmt->fetch()) throw new InvalidArgumentException('Learning roadmap not found.');
+
+            $db->prepare('DELETE FROM learning_items WHERE id = ? AND user_id = ?')->execute([$id, $userId]);
+            return ['deleted' => true, 'id' => $id];
+        }
+
+        case 'add_learning_topic': {
+            $learningId = trim((string)($args['learning_id'] ?? ''));
+            $chk = $db->prepare('SELECT id FROM learning_items WHERE id = ? AND user_id = ? LIMIT 1');
+            $chk->execute([$learningId, $userId]);
+            if (!$chk->fetch()) throw new InvalidArgumentException('Learning roadmap not found.');
+
+            $title = trim((string)($args['title'] ?? ''));
+            if ($title === '') throw new InvalidArgumentException('title is required.');
+
+            if (array_key_exists('order_index', $args)) {
+                $orderIndex = (int)$args['order_index'];
+            } else {
+                $mStmt = $db->prepare('SELECT COALESCE(MAX(order_index), 0) FROM learning_topics WHERE learning_id = ?');
+                $mStmt->execute([$learningId]);
+                $orderIndex = ((int)$mStmt->fetchColumn()) + 1;
+            }
+
+            $tid = mcpInsertLearningTopic($db, $learningId, $args, $orderIndex, $now);
+            $db->prepare('UPDATE learning_items SET updated_at = ? WHERE id = ?')->execute([$now, $learningId]);
+
+            $tStmt = $db->prepare('SELECT * FROM learning_topics WHERE id = ?');
+            $tStmt->execute([$tid]);
+            $topic = $tStmt->fetch();
+            $rStmt = $db->prepare('SELECT * FROM learning_resources WHERE topic_id = ? ORDER BY order_index ASC, created_at ASC');
+            $rStmt->execute([$tid]);
+            $topic['resources'] = $rStmt->fetchAll();
+
+            return ['created' => $topic];
+        }
+
+        case 'update_learning_topic': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('SELECT lt.* FROM learning_topics lt INNER JOIN learning_items li ON lt.learning_id = li.id WHERE lt.id = ? AND li.user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $existing = $stmt->fetch();
+            if (!$existing) throw new InvalidArgumentException('Learning topic not found.');
+
+            $title = array_key_exists('title', $args) ? trim((string)$args['title']) : $existing['title'];
+            if ($title === '') throw new InvalidArgumentException('title cannot be empty.');
+            $phase = array_key_exists('phase', $args) ? (trim((string)$args['phase']) ?: null) : ($existing['phase'] ?? null);
+            $description = array_key_exists('description', $args) ? (trim((string)$args['description']) ?: null) : $existing['description'];
+            $keyConcepts = array_key_exists('key_concepts', $args) ? mcpNormalizeKeyConcepts($args['key_concepts']) : ($existing['key_concepts'] ?? null);
+            $estimatedTime = array_key_exists('estimated_time', $args) ? (trim((string)$args['estimated_time']) ?: null) : ($existing['estimated_time'] ?? null);
+            $isMilestone = array_key_exists('is_milestone', $args) ? (!empty($args['is_milestone']) ? 1 : 0) : (int)($existing['is_milestone'] ?? 0);
+            $orderIndex = array_key_exists('order_index', $args) ? (int)$args['order_index'] : (int)($existing['order_index'] ?? 0);
+            $completed = array_key_exists('completed', $args) ? (!empty($args['completed']) ? 1 : 0) : (int)$existing['completed'];
+            $completedAt = $completed ? ($existing['completed_at'] ?: $now) : null;
+
+            $db->prepare('UPDATE learning_topics SET phase = ?, title = ?, description = ?, key_concepts = ?, estimated_time = ?, is_milestone = ?, order_index = ?, completed = ?, completed_at = ?, updated_at = ? WHERE id = ?')
+               ->execute([$phase, $title, $description, $keyConcepts, $estimatedTime, $isMilestone, $orderIndex, $completed, $completedAt, $now, $id]);
+            $db->prepare('UPDATE learning_items SET updated_at = ? WHERE id = ?')->execute([$now, $existing['learning_id']]);
+
+            $stmt->execute([$id, $userId]);
+            return ['updated' => $stmt->fetch()];
+        }
+
+        case 'delete_learning_topic': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('SELECT lt.id, lt.learning_id FROM learning_topics lt INNER JOIN learning_items li ON lt.learning_id = li.id WHERE lt.id = ? AND li.user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $existing = $stmt->fetch();
+            if (!$existing) throw new InvalidArgumentException('Learning topic not found.');
+
+            $db->prepare('DELETE FROM learning_topics WHERE id = ?')->execute([$id]);
+            $db->prepare('UPDATE learning_items SET updated_at = ? WHERE id = ?')->execute([$now, $existing['learning_id']]);
+            return ['deleted' => true, 'id' => $id];
+        }
+
+        case 'add_learning_resource': {
+            $topicId = trim((string)($args['topic_id'] ?? ''));
+            $chk = $db->prepare('SELECT lt.id, lt.learning_id FROM learning_topics lt INNER JOIN learning_items li ON lt.learning_id = li.id WHERE lt.id = ? AND li.user_id = ? LIMIT 1');
+            $chk->execute([$topicId, $userId]);
+            $topicRow = $chk->fetch();
+            if (!$topicRow) throw new InvalidArgumentException('Learning topic not found.');
+
+            $title = trim((string)($args['title'] ?? ''));
+            if ($title === '') throw new InvalidArgumentException('title is required.');
+            $allowedTypes = ['video', 'article', 'book', 'course', 'documentation', 'project'];
+            $type = in_array($args['type'] ?? '', $allowedTypes, true) ? (string)$args['type'] : 'video';
+            $url = !empty($args['url']) ? trim((string)$args['url']) : null;
+
+            if (array_key_exists('order_index', $args)) {
+                $orderIndex = (int)$args['order_index'];
+            } else {
+                $mStmt = $db->prepare('SELECT COALESCE(MAX(order_index), 0) FROM learning_resources WHERE topic_id = ?');
+                $mStmt->execute([$topicId]);
+                $orderIndex = ((int)$mStmt->fetchColumn()) + 1;
+            }
+
+            $rid = Database::uuid();
+            $db->prepare('INSERT INTO learning_resources (id, topic_id, title, type, url, completed, last_timestamp_seconds, order_index, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?)')
+               ->execute([$rid, $topicId, $title, $type, $url, $orderIndex, $now, $now]);
+            $db->prepare('UPDATE learning_items SET updated_at = ? WHERE id = ?')->execute([$now, $topicRow['learning_id']]);
+
+            $rStmt = $db->prepare('SELECT * FROM learning_resources WHERE id = ?');
+            $rStmt->execute([$rid]);
+            return ['created' => $rStmt->fetch()];
+        }
+
         case 'update_learning_resource': {
             $id = trim((string)($args['id'] ?? ''));
-            $stmt = $db->prepare('SELECT lr.* FROM learning_resources lr INNER JOIN learning_topics lt ON lr.topic_id = lt.id INNER JOIN learning_items li ON lt.learning_id = li.id WHERE lr.id = ? AND li.user_id = ? LIMIT 1');
+            $stmt = $db->prepare('SELECT lr.*, lt.learning_id FROM learning_resources lr INNER JOIN learning_topics lt ON lr.topic_id = lt.id INNER JOIN learning_items li ON lt.learning_id = li.id WHERE lr.id = ? AND li.user_id = ? LIMIT 1');
             $stmt->execute([$id, $userId]);
             $existing = $stmt->fetch();
             if (!$existing) throw new InvalidArgumentException('Learning resource not found.');
 
+            $title = array_key_exists('title', $args) ? trim((string)$args['title']) : $existing['title'];
+            if ($title === '') throw new InvalidArgumentException('title cannot be empty.');
+            $allowedTypes = ['video', 'article', 'book', 'course', 'documentation', 'project'];
+            $type = in_array($args['type'] ?? '', $allowedTypes, true) ? (string)$args['type'] : $existing['type'];
+            $url = array_key_exists('url', $args) ? (trim((string)$args['url']) ?: null) : $existing['url'];
             $completed = array_key_exists('completed', $args) ? (!empty($args['completed']) ? 1 : 0) : (int)$existing['completed'];
             $ts = array_key_exists('last_timestamp_seconds', $args) ? max(0, (int)$args['last_timestamp_seconds']) : (int)$existing['last_timestamp_seconds'];
+            $orderIndex = array_key_exists('order_index', $args) ? (int)$args['order_index'] : (int)($existing['order_index'] ?? 0);
 
-            $db->prepare('UPDATE learning_resources SET completed = ?, last_timestamp_seconds = ? WHERE id = ?')
-               ->execute([$completed, $ts, $id]);
+            $db->prepare('UPDATE learning_resources SET title = ?, type = ?, url = ?, completed = ?, last_timestamp_seconds = ?, order_index = ?, updated_at = ? WHERE id = ?')
+               ->execute([$title, $type, $url, $completed, $ts, $orderIndex, $now, $id]);
+            $db->prepare('UPDATE learning_items SET updated_at = ? WHERE id = ?')->execute([$now, $existing['learning_id']]);
 
             $stmt->execute([$id, $userId]);
             return ['updated' => $stmt->fetch()];
+        }
+
+        case 'delete_learning_resource': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('SELECT lr.id, lt.learning_id FROM learning_resources lr INNER JOIN learning_topics lt ON lr.topic_id = lt.id INNER JOIN learning_items li ON lt.learning_id = li.id WHERE lr.id = ? AND li.user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $existing = $stmt->fetch();
+            if (!$existing) throw new InvalidArgumentException('Learning resource not found.');
+
+            $db->prepare('DELETE FROM learning_resources WHERE id = ?')->execute([$id]);
+            $db->prepare('UPDATE learning_items SET updated_at = ? WHERE id = ?')->execute([$now, $existing['learning_id']]);
+            return ['deleted' => true, 'id' => $id];
         }
 
         case 'list_habits': {
@@ -1344,7 +1813,7 @@ function handleMcpJsonRpcRequest(PDO $db, array $user, array $req): ?array
                             'name' => 'doto-mcp',
                             'version' => '1.0.0',
                         ],
-                        'instructions' => 'DOTO Personal Work OS MCP server. Use get_workspace_overview first to see active tasks, hardware/software projects, goals, ideas, books, and learning roadmaps before editing or creating items.',
+                        'instructions' => 'DOTO Personal Work OS MCP server. Use get_workspace_overview first to see active tasks, hardware/software projects, goals, ideas, books, habits, sleep logs, and learning roadmaps before editing or creating items. For learning roadmaps, use create_learning_roadmap, get_learning_roadmap, add_learning_topic, update_learning_topic, and add_learning_resource to build and track step-by-step skill paths.',
                     ],
                 ];
             }

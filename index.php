@@ -48,14 +48,14 @@ if (!$primaryProject && !empty($activeProjects)) {
     $primaryProject = $activeProjects[0];
 }
 
-// 3. Active Learning Item
+// 3. Active Learning Item (pick first uncompleted step in roadmap order)
 $stmt = $db->prepare('
     SELECT l.id, l.title, l.category,
-           t.title as current_topic_title,
-           r.title as current_resource_title, r.type as resource_type, r.last_timestamp_seconds, r.url as resource_url
+           (SELECT COUNT(*) FROM learning_topics lt WHERE lt.learning_id = l.id) as total_topics,
+           (SELECT COUNT(*) FROM learning_topics lt WHERE lt.learning_id = l.id AND lt.completed = 1) as completed_topics,
+           (SELECT lt.title FROM learning_topics lt WHERE lt.learning_id = l.id AND lt.completed = 0 ORDER BY lt.order_index ASC, lt.created_at ASC LIMIT 1) as current_topic_title,
+           (SELECT lt.phase FROM learning_topics lt WHERE lt.learning_id = l.id AND lt.completed = 0 ORDER BY lt.order_index ASC, lt.created_at ASC LIMIT 1) as current_topic_phase
     FROM learning_items l
-    LEFT JOIN learning_topics t ON t.learning_id = l.id AND t.completed = 0
-    LEFT JOIN learning_resources r ON r.topic_id = t.id AND r.completed = 0
     WHERE l.user_id = ? AND l.status = "in_progress"
     ORDER BY l.updated_at DESC
     LIMIT 1
@@ -488,16 +488,25 @@ require_once __DIR__ . '/includes/layout-start.php';
                     </a>
                 </div>
                 <?php if ($activeLearning): ?>
-                    <div class="p-3 rounded-xl bg-zinc-50 dark:bg-[#202023] space-y-1">
-                        <div class="text-xs font-semibold text-zinc-900 dark:text-white truncate">
-                            <a href="learning-detail.php?id=<?= urlencode($activeLearning['id']) ?>" class="hover:underline">
-                                <?= e($activeLearning['title']) ?>
-                            </a>
+                    <?php
+                        $alTotal = (int)($activeLearning['total_topics'] ?? 0);
+                        $alDone = (int)($activeLearning['completed_topics'] ?? 0);
+                    ?>
+                    <div class="p-3 rounded-xl bg-zinc-50 dark:bg-[#202023] space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="text-xs font-semibold text-zinc-900 dark:text-white truncate">
+                                <a href="learning-detail.php?id=<?= urlencode($activeLearning['id']) ?>" class="hover:underline">
+                                    <?= e($activeLearning['title']) ?>
+                                </a>
+                            </div>
+                            <?php if ($alTotal > 0): ?>
+                                <span class="text-[10px] font-mono text-zinc-400 shrink-0"><?= $alDone ?>/<?= $alTotal ?></span>
+                            <?php endif; ?>
                         </div>
                         <?php if (!empty($activeLearning['current_topic_title'])): ?>
                             <div class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate flex items-center gap-1">
-                                <span class="text-zinc-400">Current:</span>
-                                <span><?= e($activeLearning['current_topic_title']) ?></span>
+                                <span class="text-emerald-600 dark:text-emerald-400 font-medium shrink-0">Step <?= $alDone + 1 ?>:</span>
+                                <span class="truncate"><?= e($activeLearning['current_topic_title']) ?></span>
                             </div>
                         <?php endif; ?>
                     </div>
