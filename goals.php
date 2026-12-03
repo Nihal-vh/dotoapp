@@ -170,6 +170,26 @@ require_once __DIR__ . '/includes/layout-start.php';
                         </div>
 
                         <div class="flex items-center gap-1 shrink-0">
+                            <button type="button"
+                                    data-goal="<?= e(json_encode([
+                                        'id' => $g['id'],
+                                        'title' => $g['title'],
+                                        'description' => $g['description'] ?? '',
+                                        'horizon' => $g['horizon'] ?? 'short',
+                                        'category' => $g['category'] ?? 'general',
+                                        'status' => $g['status'] ?? 'active',
+                                        'start_value' => $g['start_value'],
+                                        'current_value' => $g['current_value'],
+                                        'target_value' => $g['target_value'],
+                                        'unit' => $g['unit'] ?? '',
+                                        'target_date' => $g['target_date'] ?? '',
+                                        'project_id' => $g['project_id'] ?? '',
+                                    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>"
+                                    onclick="openEditGoalModal(JSON.parse(this.dataset.goal))"
+                                    class="w-7 h-7 rounded-lg text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-600 flex items-center justify-center cursor-pointer transition"
+                                    title="Edit goal">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
                             <form action="actions.php?action=toggle_goal_status" method="POST">
                                 <?= csrfField() ?>
                                 <input type="hidden" name="id" value="<?= e($g['id']) ?>">
@@ -313,37 +333,38 @@ require_once __DIR__ . '/includes/layout-start.php';
     <?php endif; ?>
 </div>
 
-<!-- Modal: Create Goal (Bottom Sheet on Mobile) -->
+<!-- Modal: Create / Edit Goal (Bottom Sheet on Mobile) -->
 <div id="create-goal-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-zinc-950/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if (event.target === this) closeCreateGoalModal()">
     <div class="relative w-full max-w-lg rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#18181b] shadow-2xl p-5 sm:p-6 pb-8 sm:pb-6 safe-bottom space-y-4 mobile-sheet max-h-[92vh] overflow-y-auto">
         <div class="w-10 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700 mx-auto sm:hidden"></div>
         <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800/60">
-            <h3 class="text-sm font-semibold text-zinc-900 dark:text-white">Create goal</h3>
+            <h3 id="goal-modal-title" class="text-sm font-semibold text-zinc-900 dark:text-white">Create goal</h3>
             <button type="button" onclick="closeCreateGoalModal()" class="w-7 h-7 rounded-lg text-zinc-400 hover:text-zinc-600 flex items-center justify-center cursor-pointer">
                 <i data-lucide="x" class="w-4 h-4"></i>
             </button>
         </div>
 
-        <form action="actions.php?action=create_goal" method="POST" class="space-y-3.5">
+        <form id="goal-modal-form" action="actions.php?action=create_goal" method="POST" class="space-y-3.5">
             <?= csrfField() ?>
-            <input type="hidden" name="redirect_to" value="goals.php">
+            <input type="hidden" name="id" id="goal-field-id" value="">
+            <input type="hidden" name="redirect_to" value="goals.php?filter=<?= urlencode($filter) ?>">
 
             <div>
                 <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Goal title</label>
-                <input type="text" name="title" required placeholder="e.g. Reach 70 kg weight gain or Build Custom Drone" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none">
+                <input type="text" name="title" id="goal-field-title" required placeholder="e.g. Reach 70 kg weight gain or Build Custom Drone" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none">
             </div>
 
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Horizon</label>
-                    <select name="horizon" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none">
+                    <select name="horizon" id="goal-field-horizon" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none">
                         <option value="short">Short-shot goal</option>
                         <option value="long">Long-shot goal</option>
                     </select>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Category</label>
-                    <select name="category" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none">
+                    <select name="category" id="goal-field-category" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none">
                         <option value="health">Health &amp; Weight</option>
                         <option value="hardware">Hardware Build</option>
                         <option value="career">Career</option>
@@ -355,25 +376,34 @@ require_once __DIR__ . '/includes/layout-start.php';
                 </div>
             </div>
 
+            <div id="goal-status-wrap" class="hidden">
+                <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Status</label>
+                <select name="status" id="goal-field-status" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none">
+                    <option value="active">Active</option>
+                    <option value="achieved">Achieved</option>
+                    <option value="paused">Paused</option>
+                </select>
+            </div>
+
             <!-- Optional Measurable Tracker -->
             <div class="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#202023] space-y-2.5">
                 <div class="text-xs font-medium text-zinc-700 dark:text-zinc-300">Measurable target (optional — great for weight, savings, reps)</div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <div>
                         <label class="block text-[10px] text-zinc-400 mb-1">Start</label>
-                        <input type="number" step="any" name="start_value" placeholder="58" class="w-full bg-white dark:bg-[#18181b] text-xs font-mono text-zinc-900 dark:text-white rounded-lg px-2.5 py-1.5 border-0 focus:outline-none">
+                        <input type="number" step="any" name="start_value" id="goal-field-start" placeholder="58" class="w-full bg-white dark:bg-[#18181b] text-xs font-mono text-zinc-900 dark:text-white rounded-lg px-2.5 py-1.5 border-0 focus:outline-none">
                     </div>
                     <div>
                         <label class="block text-[10px] text-zinc-400 mb-1">Current</label>
-                        <input type="number" step="any" name="current_value" placeholder="62" class="w-full bg-white dark:bg-[#18181b] text-xs font-mono text-zinc-900 dark:text-white rounded-lg px-2.5 py-1.5 border-0 focus:outline-none">
+                        <input type="number" step="any" name="current_value" id="goal-field-current" placeholder="62" class="w-full bg-white dark:bg-[#18181b] text-xs font-mono text-zinc-900 dark:text-white rounded-lg px-2.5 py-1.5 border-0 focus:outline-none">
                     </div>
                     <div>
                         <label class="block text-[10px] text-zinc-400 mb-1">Target</label>
-                        <input type="number" step="any" name="target_value" placeholder="70" class="w-full bg-white dark:bg-[#18181b] text-xs font-mono text-zinc-900 dark:text-white rounded-lg px-2.5 py-1.5 border-0 focus:outline-none">
+                        <input type="number" step="any" name="target_value" id="goal-field-target" placeholder="70" class="w-full bg-white dark:bg-[#18181b] text-xs font-mono text-zinc-900 dark:text-white rounded-lg px-2.5 py-1.5 border-0 focus:outline-none">
                     </div>
                     <div>
                         <label class="block text-[10px] text-zinc-400 mb-1">Unit</label>
-                        <input type="text" name="unit" placeholder="kg, $, hrs" class="w-full bg-white dark:bg-[#18181b] text-xs text-zinc-900 dark:text-white rounded-lg px-2.5 py-1.5 border-0 focus:outline-none">
+                        <input type="text" name="unit" id="goal-field-unit" placeholder="kg, $, hrs" class="w-full bg-white dark:bg-[#18181b] text-xs text-zinc-900 dark:text-white rounded-lg px-2.5 py-1.5 border-0 focus:outline-none">
                     </div>
                 </div>
             </div>
@@ -381,12 +411,12 @@ require_once __DIR__ . '/includes/layout-start.php';
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Target date (optional)</label>
-                    <input type="date" name="target_date" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs font-mono text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none">
+                    <input type="date" name="target_date" id="goal-field-date" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs font-mono text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none">
                 </div>
                 <?php if (!empty($userProjects)): ?>
                 <div>
                     <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Link project (optional)</label>
-                    <select name="project_id" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none">
+                    <select name="project_id" id="goal-field-project" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none">
                         <option value="">None</option>
                         <?php foreach ($userProjects as $up): ?>
                             <option value="<?= e($up['id']) ?>"><?= e($up['name']) ?></option>
@@ -398,12 +428,12 @@ require_once __DIR__ . '/includes/layout-start.php';
 
             <div>
                 <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Notes / Why it matters (optional)</label>
-                <textarea name="description" rows="2" placeholder="Calorie surplus 3000kcal/day, 4x gym..." class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none"></textarea>
+                <textarea name="description" id="goal-field-description" rows="2" placeholder="Calorie surplus 3000kcal/day, 4x gym..." class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none"></textarea>
             </div>
 
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800/60">
                 <button type="button" onclick="closeCreateGoalModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 cursor-pointer">Cancel</button>
-                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 shadow-xs cursor-pointer">Save goal</button>
+                <button type="submit" id="goal-modal-submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 shadow-xs cursor-pointer">Save goal</button>
             </div>
         </form>
     </div>
@@ -411,6 +441,36 @@ require_once __DIR__ . '/includes/layout-start.php';
 
 <script>
     function openCreateGoalModal() {
+        const form = document.getElementById('goal-modal-form');
+        form.action = 'actions.php?action=create_goal';
+        form.reset();
+        document.getElementById('goal-field-id').value = '';
+        document.getElementById('goal-modal-title').innerText = 'Create goal';
+        document.getElementById('goal-modal-submit').innerText = 'Save goal';
+        document.getElementById('goal-status-wrap').classList.add('hidden');
+        document.getElementById('create-goal-modal').classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+    }
+    function openEditGoalModal(goal) {
+        const form = document.getElementById('goal-modal-form');
+        form.action = 'actions.php?action=update_goal';
+        document.getElementById('goal-field-id').value = goal.id || '';
+        document.getElementById('goal-field-title').value = goal.title || '';
+        document.getElementById('goal-field-horizon').value = goal.horizon || 'short';
+        document.getElementById('goal-field-category').value = goal.category || 'general';
+        document.getElementById('goal-field-status').value = goal.status || 'active';
+        document.getElementById('goal-field-start').value = goal.start_value !== null && goal.start_value !== undefined ? goal.start_value : '';
+        document.getElementById('goal-field-current').value = goal.current_value !== null && goal.current_value !== undefined ? goal.current_value : '';
+        document.getElementById('goal-field-target').value = goal.target_value !== null && goal.target_value !== undefined ? goal.target_value : '';
+        document.getElementById('goal-field-unit').value = goal.unit || '';
+        document.getElementById('goal-field-date').value = goal.target_date || '';
+        const projEl = document.getElementById('goal-field-project');
+        if (projEl) projEl.value = goal.project_id || '';
+        document.getElementById('goal-field-description').value = goal.description || '';
+
+        document.getElementById('goal-modal-title').innerText = 'Edit goal';
+        document.getElementById('goal-modal-submit').innerText = 'Update goal';
+        document.getElementById('goal-status-wrap').classList.remove('hidden');
         document.getElementById('create-goal-modal').classList.remove('hidden');
         if (window.lucide) lucide.createIcons();
     }

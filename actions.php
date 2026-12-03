@@ -1106,6 +1106,45 @@ try {
             break;
         }
 
+        case 'update_goal': {
+            $id = trim($_POST['id'] ?? '');
+            $stmt = $db->prepare('SELECT * FROM goals WHERE id = ? AND user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $existing = $stmt->fetch();
+            if (!$existing) {
+                respond(false, 'Goal not found.');
+            }
+
+            $title = trim($_POST['title'] ?? '');
+            if ($title === '') {
+                respond(false, 'Goal title is required.');
+            }
+            $horizon = ($_POST['horizon'] ?? $existing['horizon']) === 'long' ? 'long' : 'short';
+            $category = in_array($_POST['category'] ?? '', ['health', 'hardware', 'career', 'finance', 'learning', 'personal', 'general'], true) ? $_POST['category'] : $existing['category'];
+            $status = in_array($_POST['status'] ?? '', ['active', 'achieved', 'paused'], true) ? $_POST['status'] : $existing['status'];
+            $description = array_key_exists('description', $_POST) ? (trim((string)$_POST['description']) ?: null) : $existing['description'];
+            $projectId = array_key_exists('project_id', $_POST) ? (!empty($_POST['project_id']) ? trim((string)$_POST['project_id']) : null) : $existing['project_id'];
+            if ($projectId !== null) {
+                $pChk = $db->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ? LIMIT 1');
+                $pChk->execute([$projectId, $userId]);
+                if (!$pChk->fetch()) {
+                    $projectId = null;
+                }
+            }
+
+            $startVal = isset($_POST['start_value']) && $_POST['start_value'] !== '' ? (float)$_POST['start_value'] : null;
+            $currentVal = isset($_POST['current_value']) && $_POST['current_value'] !== '' ? (float)$_POST['current_value'] : null;
+            $targetVal = isset($_POST['target_value']) && $_POST['target_value'] !== '' ? (float)$_POST['target_value'] : null;
+            $unit = !empty($_POST['unit']) ? trim((string)$_POST['unit']) : null;
+            $targetDate = !empty($_POST['target_date']) ? trim((string)$_POST['target_date']) : null;
+
+            $uStmt = $db->prepare('UPDATE goals SET title = ?, description = ?, horizon = ?, category = ?, status = ?, project_id = ?, start_value = ?, current_value = ?, target_value = ?, unit = ?, target_date = ?, updated_at = ? WHERE id = ? AND user_id = ?');
+            $uStmt->execute([$title, $description, $horizon, $category, $status, $projectId, $startVal, $currentVal, $targetVal, $unit, $targetDate, date('Y-m-d H:i:s'), $id, $userId]);
+
+            respond(true, 'Goal updated.');
+            break;
+        }
+
         case 'update_goal_progress': {
             $id = $_POST['id'] ?? '';
             $stmt = $db->prepare('SELECT * FROM goals WHERE id = ? AND user_id = ?');
