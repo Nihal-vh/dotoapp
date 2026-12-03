@@ -21,7 +21,7 @@ AddType application/manifest+json .webmanifest
 </IfModule>
 
 # Protect sensitive configuration files, SQL schemas, CLI bridges, Dockerfiles, and SQLite databases
-<FilesMatch "^(config\.php|config\.local\.php|mcp-stdio\.php|schema\.sql|schema_sqlite\.sql|Dockerfile|docker-compose\.yml|README\.md|DESIGN_SYSTEM\.md|\.env.*|\.jwt_secret|\.git.*)$|\.sqlite$|\.db$">
+<FilesMatch "^(config\.php|config\.local\.php|mcp-stdio\.php|schema\.sql|schema_sqlite\.sql|Dockerfile|docker-compose\.yml|README\.md|DESIGN_SYSTEM\.md|\.env.*|\.jwt_secret|\.vapid_keys\.json|\.git.*)$|\.sqlite$|\.db$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

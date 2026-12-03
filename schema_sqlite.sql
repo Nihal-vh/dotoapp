@@ -297,3 +297,21 @@ CREATE TABLE IF NOT EXISTS sleep_logs (
   FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_sleep_user_date ON sleep_logs (user_id, sleep_date);
+
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  endpoint TEXT NOT NULL,
+  endpoint_hash TEXT NOT NULL,
+  p256dh TEXT NOT NULL,
+  auth_token TEXT NOT NULL,
+  device_label TEXT DEFAULT NULL,
+  device_type TEXT NOT NULL DEFAULT 'desktop',
+  user_agent TEXT DEFAULT NULL,
+  last_sent_at DATETIME DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (endpoint_hash),
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_push_user ON push_subscriptions (user_id);

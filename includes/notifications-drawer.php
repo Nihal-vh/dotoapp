@@ -34,15 +34,20 @@ $notifItems = $notificationsData['items'] ?? [];
             </button>
         </div>
 
-        <!-- Desktop Notifications Permission Bar -->
-        <div class="px-5 py-2.5 bg-zinc-50 dark:bg-[#202023] border-b border-zinc-200/80 dark:border-zinc-800/80 flex items-center justify-between text-xs shrink-0">
-            <div class="flex items-center gap-2">
-                <i data-lucide="monitor" class="w-3.5 h-3.5 text-zinc-400"></i>
-                <span class="text-[11px] text-zinc-600 dark:text-zinc-400" id="desktop-perm-status">Browser alerts</span>
+        <!-- Multi-Device Web Push & Alerts Bar -->
+        <div class="px-5 py-2.5 bg-zinc-50 dark:bg-[#202023] border-b border-zinc-200/80 dark:border-zinc-800/80 flex items-center justify-between gap-2 text-xs shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+                <i data-lucide="smartphone" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                <span class="text-[11px] text-zinc-600 dark:text-zinc-400 truncate" id="desktop-perm-status">Mobile &amp; Laptop Push</span>
             </div>
-            <button type="button" onclick="requestDesktopNotificationPermission()" id="desktop-perm-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer shadow-xs">
-                Enable desktop alerts
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <a href="profile.php#notifications-settings" class="px-2 py-1 rounded-lg text-[10px] font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition">
+                    Rules
+                </a>
+                <button type="button" onclick="enablePushOnThisDevice()" id="desktop-perm-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer shadow-xs">
+                    Enable Push
+                </button>
+            </div>
         </div>
 
         <!-- Reminders List -->
@@ -61,9 +66,13 @@ $notifItems = $notificationsData['items'] ?? [];
                 </div>
             <?php else: ?>
                 <?php foreach ($notifItems as $item): ?>
-                    <?php $isLinkCard = in_array($item['type'] ?? '', ['plan', 'project'], true) && !empty($item['action_url']); ?>
+                    <?php
+                        $isAutoDismissLink = in_array($item['type'] ?? '', ['plan', 'project'], true) && !empty($item['action_url']);
+                        $isDirectNavLink = in_array($item['type'] ?? '', ['habit_pending', 'habit_setup', 'empty_today', 'wakeup', 'bedtime'], true) && !empty($item['action_url']);
+                    ?>
                     <div data-notif-card data-notif-id="<?= e($item['id']) ?>" class="p-3.5 rounded-2xl bg-zinc-50/80 dark:bg-[#202023] space-y-2.5 hover:bg-zinc-100/70 dark:hover:bg-[#27272a] transition-all duration-200">
-                        <div class="flex items-start justify-between gap-2 <?= $isLinkCard ? 'cursor-pointer' : '' ?>" <?= $isLinkCard ? 'onclick="return dismissNotificationAndNavigate(event, \'' . e($item['id']) . '\', \'' . e($item['action_url']) . '\');"' : '' ?>>
+                        <div class="flex items-start justify-between gap-2 <?= ($isAutoDismissLink || $isDirectNavLink) ? 'cursor-pointer' : '' ?>"
+                             <?= $isAutoDismissLink ? 'onclick="return dismissNotificationAndNavigate(event, \'' . e($item['id']) . '\', \'' . e($item['action_url']) . '\');"' : ($isDirectNavLink ? 'onclick="window.location.href=\'' . e($item['action_url']) . '\';"' : '') ?>>
                             <div class="flex items-start gap-2.5 min-w-0">
                                 <div class="mt-0.5 shrink-0">
                                     <i data-lucide="<?= e($item['icon']) ?>" class="w-4 h-4 <?= e($item['icon_color']) ?>"></i>
@@ -142,9 +151,15 @@ $notifItems = $notificationsData['items'] ?? [];
                                         Dismiss
                                     </button>
                                 </form>
-                                <a href="<?= e($item['action_url']) ?>" onclick="return dismissNotificationAndNavigate(event, '<?= e($item['id']) ?>', '<?= e($item['action_url']) ?>');" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer shadow-xs">
-                                    Open &rarr;
-                                </a>
+                                <?php if ($isAutoDismissLink): ?>
+                                    <a href="<?= e($item['action_url']) ?>" onclick="return dismissNotificationAndNavigate(event, '<?= e($item['id']) ?>', '<?= e($item['action_url']) ?>');" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer shadow-xs">
+                                        Open &rarr;
+                                    </a>
+                                <?php else: ?>
+                                    <a href="<?= e($item['action_url']) ?>" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer shadow-xs">
+                                        Open &rarr;
+                                    </a>
+                                <?php endif; ?>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -334,6 +349,10 @@ $notifItems = $notificationsData['items'] ?? [];
                     </form>
                 `;
             } else if (item.action_url) {
+                const autoDismiss = (item.type === 'plan' || item.type === 'project');
+                const openLinkHtml = autoDismiss
+                    ? `<a href="${escapeNotifHtml(item.action_url)}" onclick="return dismissNotificationAndNavigate(event, '${escapeNotifHtml(item.id)}', '${escapeNotifHtml(item.action_url)}');" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer shadow-xs">Open &rarr;</a>`
+                    : `<a href="${escapeNotifHtml(item.action_url)}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer shadow-xs">Open &rarr;</a>`;
                 actionsHtml = `
                     <form action="actions.php?action=dismiss_notification" method="POST" data-no-reload="true">
                         <input type="hidden" name="csrf_token" value="${escapeNotifHtml(csrf)}">
@@ -343,16 +362,15 @@ $notifItems = $notificationsData['items'] ?? [];
                             Dismiss
                         </button>
                     </form>
-                    <a href="${escapeNotifHtml(item.action_url)}" onclick="return dismissNotificationAndNavigate(event, '${escapeNotifHtml(item.id)}', '${escapeNotifHtml(item.action_url)}');" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-600 dark:hover:bg-zinc-300 transition cursor-pointer shadow-xs">
-                        Open &rarr;
-                    </a>
+                    ${openLinkHtml}
                 `;
             }
 
-            const isLinkCard = (item.type === 'plan' || item.type === 'project') && Boolean(item.action_url);
+            const isAutoDismissCard = (item.type === 'plan' || item.type === 'project') && Boolean(item.action_url);
+            const isDirectNavCard = ['habit_pending', 'habit_setup', 'empty_today', 'wakeup', 'bedtime'].includes(item.type) && Boolean(item.action_url);
             return `
                 <div data-notif-card data-notif-id="${escapeNotifHtml(item.id)}" class="p-3.5 rounded-2xl bg-zinc-50/80 dark:bg-[#202023] space-y-2.5 hover:bg-zinc-100/70 dark:hover:bg-[#27272a] transition-all duration-200">
-                    <div class="flex items-start justify-between gap-2 ${isLinkCard ? 'cursor-pointer' : ''}" ${isLinkCard ? `onclick="return dismissNotificationAndNavigate(event, '${escapeNotifHtml(item.id)}', '${escapeNotifHtml(item.action_url)}');"` : ''}>
+                    <div class="flex items-start justify-between gap-2 ${(isAutoDismissCard || isDirectNavCard) ? 'cursor-pointer' : ''}" ${isAutoDismissCard ? `onclick="return dismissNotificationAndNavigate(event, '${escapeNotifHtml(item.id)}', '${escapeNotifHtml(item.action_url)}');"` : (isDirectNavCard ? `onclick="window.location.href='${escapeNotifHtml(item.action_url)}';"` : '')}>
                         <div class="flex items-start gap-2.5 min-w-0">
                             <div class="mt-0.5 shrink-0">
                                 <i data-lucide="${escapeNotifHtml(item.icon)}" class="w-4 h-4 ${escapeNotifHtml(item.icon_color)}"></i>
@@ -404,76 +422,212 @@ $notifItems = $notificationsData['items'] ?? [];
         initAutoReminders();
     });
 
-    // Web Notifications Desktop Integration
-    function updateDesktopPermissionUI() {
+    function urlBase64ToUint8Array(base64String) {
+        const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+        const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+        const rawData = window.atob(base64);
+        const outputArray = new Uint8Array(rawData.length);
+        for (let i = 0; i < rawData.length; ++i) {
+            outputArray[i] = rawData.charCodeAt(i);
+        }
+        return outputArray;
+    }
+
+    async function showSystemNotification(title, body, url = 'index.php', tag = 'doto-reminder') {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        try {
+            if ('serviceWorker' in navigator) {
+                const reg = await navigator.serviceWorker.ready;
+                if (reg && reg.showNotification) {
+                    await reg.showNotification(title, {
+                        body,
+                        icon: './assets/icon-192.png',
+                        badge: './assets/icon-192.png',
+                        tag,
+                        renotify: true,
+                        data: { url },
+                    });
+                    return;
+                }
+            }
+            new Notification(title, { body });
+        } catch (e) {}
+    }
+
+    async function updateDesktopPermissionUI() {
         const btn = document.getElementById('desktop-perm-btn');
         const status = document.getElementById('desktop-perm-status');
         if (!('Notification' in window)) {
             if (btn) btn.style.display = 'none';
-            if (status) status.innerText = 'Desktop alerts not supported';
+            if (status) status.innerText = 'Alerts unavailable on this browser';
             return;
+        }
+
+        let pushActive = false;
+        if ('serviceWorker' in navigator && 'PushManager' in window && Notification.permission === 'granted') {
+            try {
+                const reg = await navigator.serviceWorker.ready;
+                const sub = await reg.pushManager.getSubscription();
+                pushActive = Boolean(sub);
+            } catch (e) {}
         }
 
         if (Notification.permission === 'granted') {
             if (btn) {
-                btn.innerText = 'Active';
-                btn.classList.remove('bg-zinc-700', 'dark:bg-zinc-200', 'text-white', 'dark:text-zinc-900');
-                btn.classList.add('bg-emerald-100', 'text-emerald-700', 'dark:bg-emerald-950/60', 'dark:text-emerald-300');
-                btn.disabled = true;
+                btn.innerText = pushActive ? 'Push Active' : 'Enable Push';
+                if (pushActive) {
+                    btn.classList.remove('bg-zinc-700', 'dark:bg-zinc-200', 'text-white', 'dark:text-zinc-900');
+                    btn.classList.add('bg-emerald-100', 'text-emerald-700', 'dark:bg-emerald-950/60', 'dark:text-emerald-300');
+                }
             }
-            if (status) status.innerText = 'Desktop alerts enabled';
+            if (status) {
+                status.innerText = pushActive ? 'Device subscribed (Mobile/Laptop Push)' : 'Browser alerts on · Click Enable Push';
+            }
         } else if (Notification.permission === 'denied') {
             if (btn) {
                 btn.innerText = 'Blocked in browser';
                 btn.disabled = true;
             }
-            if (status) status.innerText = 'Alerts blocked';
+            if (status) status.innerText = 'Alerts blocked in browser settings';
         }
     }
 
-    function requestDesktopNotificationPermission() {
+    window.enablePushOnThisDevice = async function() {
         if (!('Notification' in window)) {
-            alert('This browser does not support desktop notifications.');
+            alert('This browser does not support notifications.');
+            return;
+        }
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') {
+            updateDesktopPermissionUI();
+            if (window.showToast) showToast('Notification permission not granted.', 'warning');
             return;
         }
 
-        Notification.requestPermission().then((permission) => {
-            updateDesktopPermissionUI();
-            if (permission === 'granted') {
-                if (window.showToast) {
-                    showToast('Desktop notifications enabled!', 'success');
+        let subscribed = false;
+        if ('serviceWorker' in navigator && 'PushManager' in window) {
+            try {
+                const reg = await navigator.serviceWorker.ready;
+                const keyRes = await fetch('actions.php?action=get_vapid_public_key', { credentials: 'same-origin' });
+                const keyJson = await keyRes.json();
+                if (keyJson && keyJson.success && keyJson.publicKey) {
+                    let sub = await reg.pushManager.getSubscription();
+                    if (!sub) {
+                        sub = await reg.pushManager.subscribe({
+                            userVisibleOnly: true,
+                            applicationServerKey: urlBase64ToUint8Array(keyJson.publicKey),
+                        });
+                    }
+                    const tz = (Intl && Intl.DateTimeFormat) ? Intl.DateTimeFormat().resolvedOptions().timeZone : '';
+                    const saveRes = await fetch('actions.php?action=save_push_subscription', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-Token': window.DOTO_CSRF_TOKEN || '',
+                        },
+                        body: JSON.stringify({
+                            subscription: sub.toJSON(),
+                            timezone: tz || '',
+                            csrf_token: window.DOTO_CSRF_TOKEN || '',
+                        }),
+                    });
+                    const saveJson = await saveRes.json();
+                    if (saveJson && saveJson.success) {
+                        subscribed = true;
+                        if (window.showToast) {
+                            showToast(`Push enabled on ${saveJson.device?.label || 'this device'}!`, 'success');
+                        }
+                    }
                 }
-                new Notification('DOTO Continuity OS', {
-                    body: 'Reminders and task alerts are now active on your desktop.',
-                });
-            }
-        });
-    }
-
-    // Auto-check on session load and periodically notify user if tasks are pending
-    function initAutoReminders() {
-        const overdueCount = <?= (int)($notificationsData['overdue_count'] ?? 0) ?>;
-        const todayCount = <?= (int)($notificationsData['today_count'] ?? 0) ?>;
-
-        // Show session toast once on first page view of the session if tasks need attention
-        if ((overdueCount > 0 || todayCount > 0) && !sessionStorage.getItem('doto_alert_shown')) {
-            sessionStorage.setItem('doto_alert_shown', '1');
-            let msg = '';
-            if (overdueCount > 0) {
-                msg = `🔔 Attention: ${overdueCount} overdue task${overdueCount > 1 ? 's' : ''} require action.`;
-            } else if (todayCount > 0) {
-                msg = `🔔 Reminder: You have ${todayCount} task${todayCount > 1 ? 's' : ''} scheduled for today.`;
-            }
-            if (msg && window.showToast) {
-                setTimeout(() => showToast(msg, overdueCount > 0 ? 'warning' : 'info', 5000), 800);
-            }
-
-            // Also fire desktop notification if permission granted
-            if ('Notification' in window && Notification.permission === 'granted') {
-                new Notification('DOTO Tasks Reminder', {
-                    body: msg.replace('🔔 ', ''),
-                });
+            } catch (err) {
+                console.warn('Web Push subscription error:', err);
             }
         }
+
+        await updateDesktopPermissionUI();
+        await showSystemNotification(
+            'DOTO Push Active',
+            subscribed ? 'You will receive all-day reminders for tasks & daily habits on this device.' : 'Browser reminders active while DOTO is open.',
+            'index.php',
+            'doto-welcome'
+        );
+        if (window.location.pathname.endsWith('/profile.php') && subscribed) {
+            setTimeout(() => window.location.reload(), 600);
+        }
+    };
+
+    // Keep legacy name working if called anywhere else
+    window.requestDesktopNotificationPermission = window.enablePushOnThisDevice;
+
+    // Foreground all-day cadence checker (rotates through pending todos, missing daily setups, habits, sleep)
+    function runForegroundCadenceCheck(dataPayload, isInitialLoad = false) {
+        if (!dataPayload || dataPayload.notifications_enabled === false) return;
+        const items = Array.isArray(dataPayload.items) ? dataPayload.items : [];
+        if (items.length === 0) return;
+
+        const cadenceMs = (Math.max(30, parseInt(dataPayload.cadence_minutes, 10) || 90)) * 60 * 1000;
+        const now = Date.now();
+        const lastAlertAt = parseInt(localStorage.getItem('doto_last_fg_alert_at') || '0', 10) || 0;
+        if ((now - lastAlertAt) < cadenceMs) {
+            return;
+        }
+
+        // Prioritize rotating through pending todos, daily habit checks, missing daily tasks, wake-up/bedtime
+        const eligible = items.filter((i) => ['overdue', 'due_today', 'habit_pending', 'habit_setup', 'empty_today', 'wakeup', 'bedtime', 'reminder', 'plan'].includes(i.type));
+        if (eligible.length === 0) return;
+
+        const cursor = parseInt(localStorage.getItem('doto_fg_rot_idx') || '0', 10) || 0;
+        const picked = eligible[cursor % eligible.length];
+        localStorage.setItem('doto_fg_rot_idx', String((cursor + 1) % eligible.length));
+        localStorage.setItem('doto_last_fg_alert_at', String(now));
+
+        const prefixMap = {
+            overdue: 'Overdue task',
+            due_today: 'To complete today',
+            habit_pending: 'Daily check-in',
+            habit_setup: 'Daily setup',
+            empty_today: 'Plan today',
+            wakeup: 'Morning check-in',
+            bedtime: 'Night sleep',
+            reminder: 'Reminder',
+            plan: 'Plan tomorrow',
+        };
+        const title = `${prefixMap[picked.type] || 'DOTO'}: ${picked.title}`;
+        const body = eligible.length > 1 ? `${picked.subtitle} (+${eligible.length - 1} more pending)` : picked.subtitle;
+
+        if (window.showToast) {
+            setTimeout(() => showToast(`${picked.title} — ${picked.subtitle}`, picked.type === 'overdue' ? 'warning' : 'info', 5500), isInitialLoad ? 800 : 100);
+        }
+        showSystemNotification(title, body, picked.action_url || 'index.php', `doto-fg-${picked.type}`);
+    }
+
+    function initAutoReminders() {
+        const initialData = <?= json_encode([
+            'items' => $notifItems,
+            'cadence_minutes' => (int)($notificationsData['cadence_minutes'] ?? 90),
+            'notifications_enabled' => $notificationsData['notifications_enabled'] ?? true,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+
+        runForegroundCadenceCheck(initialData, true);
+
+        // Poll every 5 minutes while app tab/PWA is open so reminders keep firing across the day
+        setInterval(async () => {
+            try {
+                const res = await fetch('actions.php?action=get_notifications', {
+                    credentials: 'same-origin',
+                    headers: { 'Accept': 'application/json' },
+                });
+                if (!res.ok) return;
+                const json = await res.json();
+                if (json && json.success && json.data) {
+                    if (window.updateNotificationBadges) {
+                        window.updateNotificationBadges(json.data.count || 0);
+                    }
+                    runForegroundCadenceCheck(json.data, false);
+                }
+            } catch (e) {}
+        }, 5 * 60 * 1000);
     }
 </script>

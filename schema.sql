@@ -358,4 +358,24 @@ CREATE TABLE `sleep_logs` (
   CONSTRAINT `fk_sleep_logs_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 21. Table structure for table `push_subscriptions` (Multi-device Web Push for Mobile & Laptop)
+CREATE TABLE `push_subscriptions` (
+  `id` VARCHAR(36) NOT NULL,
+  `user_id` VARCHAR(36) NOT NULL,
+  `endpoint` TEXT NOT NULL,
+  `endpoint_hash` VARCHAR(64) NOT NULL,
+  `p256dh` TEXT NOT NULL,
+  `auth_token` TEXT NOT NULL,
+  `device_label` VARCHAR(120) DEFAULT NULL,
+  `device_type` VARCHAR(20) NOT NULL DEFAULT 'desktop',
+  `user_agent` VARCHAR(255) DEFAULT NULL,
+  `last_sent_at` DATETIME DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_push_endpoint_hash` (`endpoint_hash`),
+  KEY `idx_push_user` (`user_id`),
+  CONSTRAINT `fk_push_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET FOREIGN_KEY_CHECKS = 1;

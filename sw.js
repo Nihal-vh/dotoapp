@@ -1,6 +1,6 @@
-const SHELL_CACHE = 'doto-shell-v3';
-const PAGES_CACHE = 'doto-pages-v3';
-const ASSETS_CACHE = 'doto-assets-v3';
+const SHELL_CACHE = 'doto-shell-v4';
+const PAGES_CACHE = 'doto-pages-v4';
+const ASSETS_CACHE = 'doto-assets-v4';
 let lastPrewarmAt = 0;
 
 const CORE_SHELL_URLS = [
@@ -91,12 +91,13 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(req.url);
 
-    // Never cache action endpoints, OAuth/download backup routes, MCP API, logout, or install
+    // Never cache action endpoints, OAuth/download backup routes, MCP API, push cron, logout, or install
     if (
         url.origin === self.location.origin &&
         (url.pathname.endsWith('/actions.php') ||
          url.pathname.endsWith('/backups.php') ||
          url.pathname.endsWith('/mcp.php') ||
+         url.pathname.endsWith('/notify-cron.php') ||
          url.pathname.endsWith('/oauth.php') ||
          url.pathname.includes('/oauth/') ||
          url.pathname.includes('/.well-known/') ||
@@ -169,4 +170,63 @@ self.addEventListener('fetch', (event) => {
             })()
         );
     }
+});
+
+// Background Web Push delivery for Mobile & Laptop (works even when app tabs are closed)
+self.addEventListener('push', (event) => {
+    let data = { title: 'DOTO Reminder', body: 'You have pending focus items.', url: './index.php', tag: 'doto-reminder' };
+    if (event.data) {
+        try {
+            const parsed = event.data.json();
+            if (parsed && typeof parsed === 'object') {
+                data = { ...data, ...parsed };
+            }
+        } catch (e) {
+            const text = event.data.text();
+            if (text) data.body = text;
+        }
+    }
+
+    const title = data.title || 'DOTO Reminder';
+    const options = {
+        body: data.body || '',
+        icon: './assets/icon-192.png',
+        badge: './assets/icon-192.png',
+        tag: data.tag || 'doto-reminder',
+        renotify: true,
+        data: {
+            url: data.url || './index.php',
+            notif_id: data.notif_id || null,
+            todo_id: data.todo_id || null,
+        },
+        actions: [
+            { action: 'open', title: 'Open DOTO' },
+        ],
+    };
+
+    event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const targetRel = (event.notification.data && event.notification.data.url) ? event.notification.data.url : './index.php';
+    const targetUrl = new URL(targetRel, self.registration.scope).href;
+
+    event.waitUntil(
+        clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+            for (const client of windowClients) {
+                if (client.url.startsWith(self.registration.scope) && 'focus' in client) {
+                    return client.focus().then((focused) => {
+                        if (focused && 'navigate' in focused) {
+                            return focused.navigate(targetUrl).catch(() => focused);
+                        }
+                        return focused;
+                    });
+                }
+            }
+            if (clients.openWindow) {
+                return clients.openWindow(targetUrl);
+            }
+        })
+    );
 });

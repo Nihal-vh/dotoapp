@@ -72,7 +72,8 @@ class Database
             $hasProjectType = (bool)$pdo->query("SHOW COLUMNS FROM `projects` LIKE 'project_type'")->fetchColumn();
             $hasProjectScope = (bool)$pdo->query("SHOW COLUMNS FROM `projects` LIKE 'project_scope'")->fetchColumn();
             $hasTopicPhase = (bool)$pdo->query("SHOW COLUMNS FROM `learning_topics` LIKE 'phase'")->fetchColumn();
-            if ($hasIdeas && $hasOAuth && $hasHabits && $hasSleep && $hasWakeTime && $hasProjectType && $hasProjectScope && $hasTopicPhase) {
+            $hasPushSubs = (bool)$pdo->query("SHOW TABLES LIKE 'push_subscriptions'")->fetchColumn();
+            if ($hasIdeas && $hasOAuth && $hasHabits && $hasSleep && $hasWakeTime && $hasProjectType && $hasProjectScope && $hasTopicPhase && $hasPushSubs) {
                 return;
             }
             if (!$hasTopicPhase) {
@@ -223,6 +224,24 @@ class Database
             if ($hasSleep && !$hasWakeTime) {
                 $pdo->exec("ALTER TABLE `sleep_logs` ADD COLUMN `wake_time` VARCHAR(10) DEFAULT NULL AFTER `bedtime`");
             }
+            $pdo->exec("CREATE TABLE IF NOT EXISTS `push_subscriptions` (
+              `id` VARCHAR(36) NOT NULL,
+              `user_id` VARCHAR(36) NOT NULL,
+              `endpoint` TEXT NOT NULL,
+              `endpoint_hash` VARCHAR(64) NOT NULL,
+              `p256dh` TEXT NOT NULL,
+              `auth_token` TEXT NOT NULL,
+              `device_label` VARCHAR(120) DEFAULT NULL,
+              `device_type` VARCHAR(20) NOT NULL DEFAULT 'desktop',
+              `user_agent` VARCHAR(255) DEFAULT NULL,
+              `last_sent_at` DATETIME DEFAULT NULL,
+              `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+              `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              PRIMARY KEY (`id`),
+              UNIQUE KEY `uniq_push_endpoint_hash` (`endpoint_hash`),
+              KEY `idx_push_user` (`user_id`),
+              CONSTRAINT `fk_push_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         } catch (Throwable $e) {
             error_log('MySQL schema auto-migration warning: ' . $e->getMessage());
         }
@@ -267,6 +286,23 @@ class Database
         if (!empty($sleepCols) && !in_array('wake_time', $sleepCols, true)) {
             $pdo->exec("ALTER TABLE sleep_logs ADD COLUMN wake_time TEXT DEFAULT NULL");
         }
+        $pdo->exec("CREATE TABLE IF NOT EXISTS push_subscriptions (
+          id TEXT PRIMARY KEY NOT NULL,
+          user_id TEXT NOT NULL,
+          endpoint TEXT NOT NULL,
+          endpoint_hash TEXT NOT NULL,
+          p256dh TEXT NOT NULL,
+          auth_token TEXT NOT NULL,
+          device_label TEXT DEFAULT NULL,
+          device_type TEXT NOT NULL DEFAULT 'desktop',
+          user_agent TEXT DEFAULT NULL,
+          last_sent_at DATETIME DEFAULT NULL,
+          created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE (endpoint_hash),
+          FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        )");
+        $pdo->exec("CREATE INDEX IF NOT EXISTS idx_push_user ON push_subscriptions (user_id)");
         $topicCols = $pdo->query("PRAGMA table_info(learning_topics)")->fetchAll(PDO::FETCH_COLUMN, 1);
         if (!empty($topicCols)) {
             if (!in_array('phase', $topicCols, true)) {

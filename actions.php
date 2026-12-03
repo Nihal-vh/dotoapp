@@ -5,6 +5,7 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/includes/helpers.php';
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/push_service.php';
 
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
 $isAjax = (!empty($_SERVER['HTTP_ACCEPT']) && str_contains($_SERVER['HTTP_ACCEPT'], 'application/json')) 
@@ -678,12 +679,17 @@ try {
             if (!is_array($prefs)) $prefs = [];
             $dismissed = is_array($prefs['dismissed_notifications'] ?? null) ? $prefs['dismissed_notifications'] : [];
 
-            $tomorrow = getTomorrowDate();
-            // Prune stale plan_YYYY-MM-DD and expired proj_* entries cleanly
+            $localNow = getUserLocalNow($prefs);
+            $todayLocal = $localNow->format('Y-m-d');
+            $tomorrow = $localNow->modify('+1 day')->format('Y-m-d');
+            // Prune stale entries cleanly
             foreach ($dismissed as $k => $v) {
-                if (str_starts_with((string)$k, 'plan_') && $k !== 'plan_' . $tomorrow) {
+                $ks = (string)$k;
+                if (str_starts_with($ks, 'plan_') && $ks !== 'plan_' . $tomorrow) {
                     unset($dismissed[$k]);
-                } elseif (str_starts_with((string)$k, 'proj_') && (int)$v <= time()) {
+                } elseif (str_starts_with($ks, 'proj_') && (int)$v <= time()) {
+                    unset($dismissed[$k]);
+                } elseif ((str_starts_with($ks, 'habits_') || str_starts_with($ks, 'empty_today_') || str_starts_with($ks, 'bedtime_')) && !str_ends_with($ks, '_' . $todayLocal)) {
                     unset($dismissed[$k]);
                 }
             }
@@ -692,6 +698,13 @@ try {
                 $dismissed['plan_' . $tomorrow] = true;
             } elseif (str_starts_with($notifId, 'proj_')) {
                 $dismissed[$notifId] = time() + 86400; // Suppress project nudge for 24h
+            } elseif (
+                str_starts_with($notifId, 'habits_') ||
+                str_starts_with($notifId, 'empty_today_') ||
+                str_starts_with($notifId, 'wakeup_') ||
+                str_starts_with($notifId, 'bedtime_')
+            ) {
+                $dismissed[$notifId] = true;
             }
 
             $prefs['dismissed_notifications'] = $dismissed;
@@ -734,7 +747,155 @@ try {
         case 'get_notifications': {
             $features = getUserFeatures($user);
             $data = getPendingNotifications($userId, $features);
+            $uPrefs = !empty($user['preferences']) ? (json_decode((string)$user['preferences'], true) ?: []) : [];
+            $notifCfg = normalizeNotificationPrefs($uPrefs);
+            $data['cadence_minutes'] = $notifCfg['cadence_minutes'];
+            $data['notifications_enabled'] = $notifCfg['enabled'];
             jsonResponse(['success' => true, 'data' => $data]);
+            break;
+        }
+
+        case 'get_vapid_public_key': {
+            $keys = getOrCreateVapidKeys();
+            jsonResponse(['success' => true, 'publicKey' => $keys['publicKey']]);
+            break;
+        }
+
+        case 'save_push_subscription': {
+            $rawJson = (string)file_get_contents('php://input');
+            $body = json_decode($rawJson, true);
+            if (!is_array($body)) {
+                $body = $_POST;
+            }
+            $subPayload = is_array($body['subscription'] ?? null) ? $body['subscription'] : $body;
+            $deviceLabel = isset($body['device_label']) ? trim((string)$body['device_label']) : null;
+            $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+
+            try {
+                $saved = savePushSubscription($db, $userId, $subPayload, $ua, $deviceLabel);
+
+                // Save detected browser timezone automatically if user hasn't set one yet
+                $tz = trim((string)($body['timezone'] ?? ''));
+                if ($tz !== '' && in_array($tz, timezone_identifiers_list(), true)) {
+                    $uStmt = $db->prepare('SELECT preferences FROM users WHERE id = ? LIMIT 1');
+                    $uStmt->execute([$userId]);
+                    $raw = $uStmt->fetchColumn();
+                    $prefs = $raw ? (json_decode((string)$raw, true) ?: []) : [];
+                    if (empty($prefs['notifications']['timezone'])) {
+                        if (!is_array($prefs['notifications'] ?? null)) {
+                            $prefs['notifications'] = [];
+                        }
+                        $prefs['notifications']['timezone'] = $tz;
+                        $db->prepare('UPDATE users SET preferences = ?, updated_at = ? WHERE id = ?')
+                           ->execute([json_encode($prefs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), date('Y-m-d H:i:s'), $userId]);
+                    }
+                }
+
+                if ($isAjax || $rawJson !== '') {
+                    jsonResponse(['success' => true, 'device' => $saved]);
+                }
+                respond(true, 'Device registered for push notifications.');
+            } catch (Throwable $e) {
+                if ($isAjax || $rawJson !== '') {
+                    jsonResponse(['success' => false, 'message' => $e->getMessage()], 400);
+                }
+                respond(false, $e->getMessage());
+            }
+            break;
+        }
+
+        case 'remove_push_subscription': {
+            $rawJson = (string)file_get_contents('php://input');
+            $body = json_decode($rawJson, true);
+            $id = trim((string)($_POST['id'] ?? $body['id'] ?? ''));
+            $endpoint = trim((string)($_POST['endpoint'] ?? $body['endpoint'] ?? ''));
+            removePushSubscription($db, $userId, $id ?: null, $endpoint ?: null);
+            if ($isAjax || $rawJson !== '') {
+                jsonResponse(['success' => true, 'message' => 'Device removed.']);
+            }
+            respond(true, 'Push device removed.');
+            break;
+        }
+
+        case 'send_test_push': {
+            $res = broadcastPushToUserDevices($db, $userId, [
+                'title' => 'DOTO Push Active',
+                'body' => 'Mobile & laptop alerts are working! Reminders will fire across the day for pending tasks and daily routines.',
+                'url' => 'index.php',
+                'tag' => 'doto-test-push-' . time(),
+            ]);
+            if (($res['devices'] ?? 0) === 0) {
+                respond(false, 'No registered push devices yet. Click "Enable on This Device" on your phone/laptop first.');
+            }
+            if (($res['sent'] ?? 0) > 0) {
+                respond(true, "Test push sent to {$res['sent']} of {$res['devices']} device(s)!", $res);
+            }
+            respond(false, 'Push delivery failed: ' . implode('; ', $res['errors'] ?? ['Unknown error']), $res);
+            break;
+        }
+
+        case 'trigger_allday_push_now': {
+            $uStmt = $db->prepare('SELECT id, name, email, preferences FROM users WHERE id = ? LIMIT 1');
+            $uStmt->execute([$userId]);
+            $uRow = $uStmt->fetch();
+            $res = $uRow ? dispatchAllDayNotificationsForUser($db, $uRow, true) : ['sent' => 0];
+            if (($res['sent'] ?? 0) > 0) {
+                respond(true, "Dispatched {$res['sent']} device push notification(s) based on your active tasks and daily habits.", $res);
+            }
+            respond(false, 'Nothing dispatched (' . ($res['skipped'] ?? 'no active devices or all caught up') . ').', $res);
+            break;
+        }
+
+        case 'update_notification_settings': {
+            $uStmt = $db->prepare('SELECT preferences FROM users WHERE id = ? LIMIT 1');
+            $uStmt->execute([$userId]);
+            $raw = $uStmt->fetchColumn();
+            $prefs = $raw ? (json_decode((string)$raw, true) ?: []) : [];
+            $existing = normalizeNotificationPrefs($prefs);
+            $op = trim((string)($_POST['op'] ?? 'save'));
+
+            if ($op === 'generate_cron_key') {
+                $existing['push_cron_key'] = bin2hex(random_bytes(24));
+                $prefs['notifications'] = $existing;
+                $db->prepare('UPDATE users SET preferences = ?, updated_at = ? WHERE id = ?')
+                   ->execute([json_encode($prefs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), date('Y-m-d H:i:s'), $userId]);
+                respond(true, 'Background push cron URL generated.');
+            } elseif ($op === 'revoke_cron_key') {
+                $existing['push_cron_key'] = '';
+                $prefs['notifications'] = $existing;
+                $db->prepare('UPDATE users SET preferences = ?, updated_at = ? WHERE id = ?')
+                   ->execute([json_encode($prefs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), date('Y-m-d H:i:s'), $userId]);
+                respond(true, 'Background push cron URL revoked.');
+            }
+
+            $cadence = (int)($_POST['cadence_minutes'] ?? $existing['cadence_minutes']);
+            if (!in_array($cadence, [30, 60, 90, 120, 180], true)) {
+                $cadence = 90;
+            }
+            $quietStart = preg_match('/^\d{2}:\d{2}$/', (string)($_POST['quiet_start'] ?? '')) ? (string)$_POST['quiet_start'] : $existing['quiet_start'];
+            $quietEnd = preg_match('/^\d{2}:\d{2}$/', (string)($_POST['quiet_end'] ?? '')) ? (string)$_POST['quiet_end'] : $existing['quiet_end'];
+            $tz = trim((string)($_POST['timezone'] ?? $existing['timezone']));
+            if ($tz !== '' && !in_array($tz, timezone_identifiers_list(), true)) {
+                $tz = $existing['timezone'];
+            }
+
+            $prefs['notifications'] = [
+                'enabled' => !empty($_POST['notif_enabled']),
+                'cadence_minutes' => $cadence,
+                'quiet_start' => $quietStart,
+                'quiet_end' => $quietEnd,
+                'timezone' => $tz,
+                'remind_todos' => !empty($_POST['remind_todos']),
+                'remind_habits' => !empty($_POST['remind_habits']),
+                'remind_sleep' => !empty($_POST['remind_sleep']),
+                'remind_plan' => !empty($_POST['remind_plan']),
+                'remind_projects' => !empty($_POST['remind_projects']),
+                'push_cron_key' => $existing['push_cron_key'],
+            ];
+
+            $db->prepare('UPDATE users SET preferences = ?, updated_at = ? WHERE id = ?')
+               ->execute([json_encode($prefs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), date('Y-m-d H:i:s'), $userId]);
+            respond(true, 'Notification schedule & rules saved.');
             break;
         }
 

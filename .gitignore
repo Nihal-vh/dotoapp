@@ -14,6 +14,7 @@ database/*.sqlite
 database/*.sqlite-*
 database/*.db
 database/.jwt_secret
+database/.vapid_keys.json
 database/sessions/
 database/backups/
 

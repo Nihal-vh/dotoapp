@@ -160,9 +160,27 @@ function getYesterdayDate(): string
 }
 
 /**
+ * Returns a DateTimeImmutable in the user's preferred notification timezone (falls back to PHP default timezone).
+ */
+function getUserLocalNow(array $userPrefs = []): DateTimeImmutable
+{
+    $tzName = trim((string)($userPrefs['notifications']['timezone'] ?? ''));
+    if ($tzName !== '') {
+        try {
+            return new DateTimeImmutable('now', new DateTimeZone($tzName));
+        } catch (Throwable $e) {
+            // Fall back to default timezone below
+        }
+    }
+    return new DateTimeImmutable('now');
+}
+
+/**
  * Retrieves active reminders and notification alerts for a user:
  * - Overdue incomplete tasks
- * - Tasks scheduled for today
+ * - Tasks scheduled for today (or missing today tasks nudge)
+ * - Unlogged daily habits / missing habit setup
+ * - Morning wake-up check-in or night bedtime reminder
  * - Custom scheduled reminders
  * - Stagnant in-progress project continuity alerts
  * - Evening plan-tomorrow reminder
@@ -171,15 +189,21 @@ function getPendingNotifications(string $userId, ?array $userFeatures = null): a
 {
     $db = Database::getInstance();
     $items = [];
-    $today = getTodayDate();
     $allowProjects = $userFeatures ? ($userFeatures['projects'] ?? true) : true;
     $allowPlan = $userFeatures ? ($userFeatures['plan'] ?? true) : true;
+    $allowHabits = $userFeatures ? ($userFeatures['habits'] ?? true) : true;
 
     $prefStmt = $db->prepare('SELECT preferences FROM users WHERE id = ? LIMIT 1');
     $prefStmt->execute([$userId]);
     $rawPrefs = $prefStmt->fetchColumn();
-    $userPrefs = $rawPrefs ? json_decode((string)$rawPrefs, true) : [];
+    $userPrefs = $rawPrefs ? (json_decode((string)$rawPrefs, true) ?: []) : [];
     $dismissed = is_array($userPrefs['dismissed_notifications'] ?? null) ? $userPrefs['dismissed_notifications'] : [];
+
+    $localNow = getUserLocalNow($userPrefs);
+    $today = $localNow->format('Y-m-d');
+    $tomorrow = $localNow->modify('+1 day')->format('Y-m-d');
+    $currentHour = (int)$localNow->format('G');
+    $currentMinutes = ($currentHour * 60) + (int)$localNow->format('i');
 
     // 1. Overdue tasks
     $stmt = $db->prepare('SELECT id, title, target_date, priority, project_id FROM todos WHERE user_id = ? AND target_date < ? AND completed = 0 ORDER BY target_date ASC LIMIT 10');
@@ -189,6 +213,7 @@ function getPendingNotifications(string $userId, ?array $userFeatures = null): a
             'id' => 'overdue_' . $t['id'],
             'todo_id' => $t['id'],
             'type' => 'overdue',
+            'priority' => $t['priority'],
             'title' => $t['title'],
             'subtitle' => 'Overdue since ' . formatDate($t['target_date'], 'M j'),
             'badge' => 'Overdue',
@@ -200,14 +225,16 @@ function getPendingNotifications(string $userId, ?array $userFeatures = null): a
         ];
     }
 
-    // 2. Tasks due today
-    $stmt = $db->prepare('SELECT id, title, target_date, priority, project_id FROM todos WHERE user_id = ? AND target_date = ? AND completed = 0 ORDER BY (priority = "high") DESC, created_at ASC LIMIT 10');
+    // 2. Tasks due today (and nudge if none added yet during daytime)
+    $stmt = $db->prepare('SELECT id, title, target_date, priority, project_id FROM todos WHERE user_id = ? AND target_date = ? AND completed = 0 ORDER BY (priority = "high") DESC, created_at ASC LIMIT 12');
     $stmt->execute([$userId, $today]);
-    foreach ($stmt->fetchAll() as $t) {
+    $todayPending = $stmt->fetchAll();
+    foreach ($todayPending as $t) {
         $items[] = [
             'id' => 'today_' . $t['id'],
             'todo_id' => $t['id'],
             'type' => 'due_today',
+            'priority' => $t['priority'],
             'title' => $t['title'],
             'subtitle' => 'Scheduled for today (' . ucfirst($t['priority']) . ' priority)',
             'badge' => 'Today',
@@ -219,7 +246,139 @@ function getPendingNotifications(string $userId, ?array $userFeatures = null): a
         ];
     }
 
-    // 3. Custom scheduled reminders
+    $emptyToday = false;
+    $totTodayStmt = $db->prepare('SELECT COUNT(*) FROM todos WHERE user_id = ? AND target_date = ?');
+    $totTodayStmt->execute([$userId, $today]);
+    if ((int)$totTodayStmt->fetchColumn() === 0 && $currentHour >= 7) {
+        $emptyToday = true;
+        $emptyKey = 'empty_today_' . $today;
+        if (empty($dismissed[$emptyKey])) {
+            $items[] = [
+                'id' => $emptyKey,
+                'type' => 'empty_today',
+                'title' => 'Add today\'s priorities',
+                'subtitle' => 'No tasks scheduled for today yet — capture what matters most.',
+                'badge' => 'Daily Setup',
+                'badge_color' => 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
+                'icon' => 'list-plus',
+                'icon_color' => 'text-zinc-600 dark:text-zinc-300',
+                'action_type' => 'link',
+                'action_url' => 'todos.php',
+            ];
+        }
+    }
+
+    // 3. Daily Habits & Non-Negotiables (missing setup or unlogged today)
+    $habitsPendingCount = 0;
+    if ($allowHabits) {
+        $hStmt = $db->prepare('SELECT id, title, target_time, category FROM habits WHERE user_id = ? AND is_active = 1 ORDER BY created_at ASC');
+        $hStmt->execute([$userId]);
+        $activeHabits = $hStmt->fetchAll();
+
+        if (empty($activeHabits)) {
+            $setupKey = 'habits_setup_' . $today;
+            if (empty($dismissed[$setupKey])) {
+                $items[] = [
+                    'id' => $setupKey,
+                    'type' => 'habit_setup',
+                    'title' => 'Add your daily non-negotiables',
+                    'subtitle' => 'No daily habits configured yet (e.g. wake up at 5 AM, exercise, reading).',
+                    'badge' => 'Habits',
+                    'badge_color' => 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
+                    'icon' => 'repeat',
+                    'icon_color' => 'text-zinc-600 dark:text-zinc-300',
+                    'action_type' => 'link',
+                    'action_url' => 'habits.php',
+                ];
+            }
+        } else {
+            $lStmt = $db->prepare('SELECT habit_id FROM habit_logs WHERE user_id = ? AND log_date = ?');
+            $lStmt->execute([$userId, $today]);
+            $loggedIds = array_flip($lStmt->fetchAll(PDO::FETCH_COLUMN));
+            $unlogged = array_values(array_filter($activeHabits, fn($h) => !isset($loggedIds[$h['id']])));
+            $habitsPendingCount = count($unlogged);
+            if ($habitsPendingCount > 0) {
+                $unlogKey = 'habits_unlogged_' . $today;
+                if (empty($dismissed[$unlogKey])) {
+                    $previewTitles = array_map(fn($h) => $h['title'], array_slice($unlogged, 0, 2));
+                    $moreCount = max(0, $habitsPendingCount - count($previewTitles));
+                    $summaryList = implode(', ', $previewTitles) . ($moreCount > 0 ? " (+{$moreCount} more)" : '');
+                    $items[] = [
+                        'id' => $unlogKey,
+                        'type' => 'habit_pending',
+                        'title' => $habitsPendingCount === 1 ? ('Daily habit: ' . $unlogged[0]['title']) : "{$habitsPendingCount} daily habits not logged today",
+                        'subtitle' => 'Check in Done or log Miss Reason: ' . $summaryList,
+                        'badge' => 'Daily',
+                        'badge_color' => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
+                        'icon' => 'repeat',
+                        'icon_color' => 'text-emerald-500',
+                        'action_type' => 'link',
+                        'action_url' => 'habits.php',
+                    ];
+                }
+            }
+        }
+    }
+
+    // 4. Open Morning Wake-Up Check-in / Night Bedtime Check-in
+    $wakeupPending = false;
+    if ($allowHabits) {
+        $openSleepStmt = $db->prepare('SELECT sleep_date, bedtime FROM sleep_logs WHERE user_id = ? AND (wake_time IS NULL OR wake_time = "") ORDER BY sleep_date DESC LIMIT 1');
+        $openSleepStmt->execute([$userId]);
+        $openSleep = $openSleepStmt->fetch();
+        if ($openSleep && $currentHour >= 5) {
+            $wakeupPending = true;
+            $wKey = 'wakeup_' . $openSleep['sleep_date'];
+            if (empty($dismissed[$wKey])) {
+                $bedFmt = date('g:i A', strtotime('2000-01-01 ' . $openSleep['bedtime']));
+                $items[] = [
+                    'id' => $wKey,
+                    'type' => 'wakeup',
+                    'title' => 'Log your wake-up time',
+                    'subtitle' => "Slept at {$bedFmt} — record what time you woke up to log sleep duration.",
+                    'badge' => 'Sleep Log',
+                    'badge_color' => 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',
+                    'icon' => 'sunrise',
+                    'icon_color' => 'text-sky-500',
+                    'action_type' => 'link',
+                    'action_url' => 'index.php#night-sleep-card',
+                ];
+            }
+        }
+
+        // Bedtime reminder if within 20 min of sleep_target (or after 21:00) and tonight's log isn't recorded
+        $sleepTarget = (string)($userPrefs['sleep_target'] ?? '22:30');
+        $targetMins = 22 * 60 + 30;
+        if (preg_match('/^(\d{2}):(\d{2})$/', $sleepTarget, $tm)) {
+            $targetMins = ((int)$tm[1] * 60) + (int)$tm[2];
+        }
+        $isNearBedtime = ($targetMins >= 18 * 60 && $currentMinutes >= max(20 * 60, $targetMins - 20)) || ($targetMins < 5 * 60 && ($currentHour >= 22 || $currentHour < 5));
+        if ($isNearBedtime) {
+            $sleepCheckDate = $currentHour < 5 ? $localNow->modify('-1 day')->format('Y-m-d') : $today;
+            $sChk = $db->prepare('SELECT id FROM sleep_logs WHERE user_id = ? AND sleep_date = ? LIMIT 1');
+            $sChk->execute([$userId, $sleepCheckDate]);
+            if (!$sChk->fetch()) {
+                $bKey = 'bedtime_' . $sleepCheckDate;
+                if (empty($dismissed[$bKey])) {
+                    $tFmt = date('g:i A', strtotime('2000-01-01 ' . $sleepTarget));
+                    $items[] = [
+                        'id' => $bKey,
+                        'type' => 'bedtime',
+                        'title' => 'Log night sleep time',
+                        'subtitle' => "Target bedtime {$tFmt} — log Going to Sleep before resting.",
+                        'badge' => 'Night',
+                        'badge_color' => 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
+                        'icon' => 'moon',
+                        'icon_color' => 'text-zinc-500',
+                        'action_type' => 'link',
+                        'action_url' => 'index.php#night-sleep-card',
+                    ];
+                }
+            }
+        }
+    }
+
+    // 5. Custom scheduled reminders
     $nowStr = date('Y-m-d H:i:s');
     $stmt = $db->prepare('SELECT id, todo_id, title, remind_at, action_url FROM reminders WHERE user_id = ? AND remind_at <= ? AND is_read = 0 ORDER BY remind_at DESC LIMIT 10');
     $stmt->execute([$userId, $nowStr]);
@@ -240,7 +399,7 @@ function getPendingNotifications(string $userId, ?array $userFeatures = null): a
         ];
     }
 
-    // 4. Stagnant Projects (> 3 days with no work session)
+    // 6. Stagnant Projects (> 3 days with no work session)
     if ($allowProjects) {
         $threeDaysAgo = date('Y-m-d H:i:s', strtotime('-3 days'));
         $stmt = $db->prepare('SELECT id, name, resume_next_action, last_worked_on FROM projects WHERE user_id = ? AND status = "in_progress" AND (last_worked_on IS NULL OR last_worked_on < ?) LIMIT 3');
@@ -265,10 +424,8 @@ function getPendingNotifications(string $userId, ?array $userFeatures = null): a
         }
     }
 
-    // 5. Evening Plan-Tomorrow reminder
-    $currentHour = (int)date('G');
+    // 7. Evening Plan-Tomorrow reminder
     if ($allowPlan && $currentHour >= 17) {
-        $tomorrow = getTomorrowDate();
         $planKey = 'plan_' . $tomorrow;
         if (empty($dismissed[$planKey])) {
             $tStmt = $db->prepare('SELECT COUNT(*) FROM todos WHERE user_id = ? AND target_date = ?');
@@ -291,10 +448,21 @@ function getPendingNotifications(string $userId, ?array $userFeatures = null): a
         }
     }
 
+    $rawNotifPrefs = is_array($userPrefs['notifications'] ?? null) ? $userPrefs['notifications'] : [];
+    $cadenceMin = (int)($rawNotifPrefs['cadence_minutes'] ?? 90);
+    if (!in_array($cadenceMin, [30, 60, 90, 120, 180], true)) {
+        $cadenceMin = 90;
+    }
+
     return [
         'count' => count($items),
         'items' => $items,
         'overdue_count' => count(array_filter($items, fn($i) => $i['type'] === 'overdue')),
         'today_count' => count(array_filter($items, fn($i) => $i['type'] === 'due_today')),
+        'habits_pending_count' => $habitsPendingCount,
+        'wakeup_pending' => $wakeupPending,
+        'empty_today' => $emptyToday,
+        'cadence_minutes' => $cadenceMin,
+        'notifications_enabled' => array_key_exists('enabled', $rawNotifPrefs) ? (bool)$rawNotifPrefs['enabled'] : true,
     ];
 }
